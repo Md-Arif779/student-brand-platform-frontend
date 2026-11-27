@@ -27,38 +27,33 @@ export default function BrandDashboard() {
   }, []);
 
   if (loading) {
-    return <main className="mx-auto max-w-6xl p-6">Loading dashboard...</main>;
+    return (
+      <main className="mx-auto max-w-6xl p-6">
+        Loading dashboard...
+      </main>
+    );
   }
 
   if (error || !profile) {
     return (
       <main className="mx-auto max-w-6xl p-6">
-        <p className="text-red-600">{error || "Brand profile not found."}</p>
+        <p className="text-red-600">
+          {error || "Brand profile not found."}
+        </p>
       </main>
     );
   }
 
-  const status = profile.verification_status || "NOT_SUBMITTED";
-
-  const statusStyles = {
-    APPROVED: "bg-green-100 text-green-800",
-    PENDING: "bg-yellow-100 text-yellow-800",
-    UNDER_REVIEW: "bg-blue-100 text-blue-800",
-    REJECTED: "bg-red-100 text-red-800",
-    RESUBMIT_REQUIRED: "bg-orange-100 text-orange-800",
-    NOT_SUBMITTED: "bg-gray-100 text-gray-700",
-  };
-
   const sections = [
     {
       title: "Company Profile",
-      description: "Manage your company details and verification.",
+      description: "View and update your company information.",
       link: "/brand/profile",
       action: "View Profile",
     },
     {
       title: "Subscription & Packages",
-      description: "Manage your plan and available credits.",
+      description: "Explore packages and manage your subscription.",
       link: "/brand/subscription",
       action: "View Packages",
     },
@@ -73,6 +68,29 @@ export default function BrandDashboard() {
       description: "Review applicants and manage selected students.",
       link: "/brand/applications",
       action: "View Applications",
+    },
+  ];
+
+  const summaryItems = [
+    {
+      label: "Company Profile",
+      value: "Manage your company",
+      color: "text-blue-700",
+    },
+    {
+      label: "Subscription",
+      value: "Not connected",
+      color: "text-gray-500",
+    },
+    {
+      label: "Active GIGs",
+      value: "Not available",
+      color: "text-gray-500",
+    },
+    {
+      label: "Applications",
+      value: "Not available",
+      color: "text-gray-500",
     },
   ];
 
@@ -93,76 +111,16 @@ export default function BrandDashboard() {
           </p>
         </header>
 
-        <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Verification Status
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-600">
-                Your verification status determines whether you can create GIGs.
-              </p>
-            </div>
-
-            <span
-              className={`inline-flex w-fit rounded-full px-4 py-2 text-sm font-semibold ${
-                statusStyles[status] || statusStyles.NOT_SUBMITTED
-              }`}
-            >
-              {status.replaceAll("_", " ")}
-            </span>
-          </div>
-
-          {status !== "APPROVED" && (
-            <div className="mt-4 border-t border-gray-100 pt-4">
-              <p className="text-sm text-gray-600">
-                {status === "PENDING" || status === "UNDER_REVIEW"
-                  ? "Your verification request is awaiting review."
-                  : status === "REJECTED" || status === "RESUBMIT_REQUIRED"
-                    ? profile.rejection_reason ||
-                      "Please review your verification requirements."
-                    : "Submit your verification request to get started."}
-              </p>
-
-              <Link
-                to="/brand/profile"
-                className="mt-3 inline-block font-semibold text-blue-700 hover:text-blue-900"
-              >
-                Manage Verification →
-              </Link>
-            </div>
-          )}
-        </section>
-
         <section className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              label: "Verification",
-              value: status.replaceAll("_", " "),
-              color: "text-blue-700",
-            },
-            {
-              label: "Subscription",
-              value: "Not connected",
-              color: "text-gray-500",
-            },
-            {
-              label: "Active GIGs",
-              value: "Not available",
-              color: "text-gray-500",
-            },
-            {
-              label: "Applications",
-              value: "Not available",
-              color: "text-gray-500",
-            },
-          ].map((item) => (
+          {summaryItems.map((item) => (
             <article
               key={item.label}
               className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
             >
-              <p className="text-sm text-gray-500">{item.label}</p>
+              <p className="text-sm text-gray-500">
+                {item.label}
+              </p>
+
               <p className={`mt-3 text-xl font-bold ${item.color}`}>
                 {item.value}
               </p>

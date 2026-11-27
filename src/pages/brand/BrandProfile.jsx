@@ -27,7 +27,6 @@ export default function BrandProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [profileExists, setProfileExists] = useState(false);
@@ -50,6 +49,7 @@ export default function BrandProfile() {
 
     try {
       const response = await api.get("/brand/profile/");
+
       setProfile(response.data);
       setProfileExists(true);
       updateForm(response.data);
@@ -58,7 +58,6 @@ export default function BrandProfile() {
         err.response?.status === 404 &&
         err.response?.data?.detail === "Brand profile not found."
       ) {
-        // The API endpoint exists, but this brand has no profile yet.
         setProfile(null);
         setProfileExists(false);
         setForm(initialForm);
@@ -89,6 +88,7 @@ export default function BrandProfile() {
 
   async function handleSave(event) {
     event.preventDefault();
+
     setSaving(true);
     setError("");
     setMessage("");
@@ -104,7 +104,7 @@ export default function BrandProfile() {
 
       setMessage(
         profileExists
-          ? "Brand profile updated successfully."
+          ? "Company profile updated successfully."
           : "Company profile created successfully."
       );
     } catch (err) {
@@ -125,91 +125,69 @@ export default function BrandProfile() {
             .join(" | ")
         );
       } else {
-        setError("Unable to save company profile. Please try again.");
+        setError(
+          "Unable to save company profile. Please try again."
+        );
       }
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleVerificationSubmit() {
-    const confirmed = window.confirm(
-      "Submit your brand verification request for admin review?"
-    );
-
-    if (!confirmed) return;
-
-    setSubmitting(true);
-    setError("");
-    setMessage("");
-
-    try {
-      await api.post("/brand/verification/", {});
-      setMessage("Verification request submitted successfully.");
-      await loadProfile();
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-          "Unable to submit verification request."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   if (loading) {
-    return <main style={styles.page}>Loading brand profile...</main>;
+    return (
+      <main style={styles.page}>
+        Loading company profile...
+      </main>
+    );
   }
 
-  if (error && !profile && profileExists === false) {
+  if (error && !profile && !profileExists) {
     return (
       <main style={styles.page}>
         <p style={styles.error}>{error}</p>
-        <button style={styles.button} onClick={loadProfile}>
+
+        <button
+          type="button"
+          style={styles.button}
+          onClick={loadProfile}
+        >
           Retry
         </button>
       </main>
     );
   }
 
-  const status = profile?.verification_status || "NOT_SUBMITTED";
-
-  const canSubmit = [
-    "NOT_SUBMITTED",
-    "REJECTED",
-    "RESUBMIT_REQUIRED",
-  ].includes(status);
-
   return (
     <main style={styles.page}>
       <header style={styles.header}>
         <div>
           <p style={styles.eyebrow}>BRAND PORTAL</p>
-          <h1 style={styles.heading}>Company Profile</h1>
+
+          <h1 style={styles.heading}>
+            Company Profile
+          </h1>
+
           <p style={styles.muted}>
             {profileExists
-              ? "Manage your company information and verification."
+              ? "View and update your company information."
               : "Create your company profile to get started."}
           </p>
         </div>
-
-        <span style={styles.status}>
-          {status.replaceAll("_", " ")}
-        </span>
       </header>
 
-      {message && <p style={styles.success}>{message}</p>}
-      {error && <p style={styles.error}>{error}</p>}
+      {message && (
+        <p style={styles.success}>{message}</p>
+      )}
 
-      {profile?.rejection_reason && (
-        <section style={styles.notice}>
-          <strong>Admin feedback</strong>
-          <p>{profile.rejection_reason}</p>
-        </section>
+      {error && (
+        <p style={styles.error}>{error}</p>
       )}
 
       <form onSubmit={handleSave} style={styles.card}>
-        <h2 style={styles.subheading}>Company Information</h2>
+        <h2 style={styles.subheading}>
+          Company Information
+        </h2>
 
         <div style={styles.grid}>
           {Object.entries(fieldLabels).map(([name, label]) => (
@@ -254,43 +232,6 @@ export default function BrandProfile() {
               : "Create Company Profile"}
         </button>
       </form>
-
-      {profileExists && (
-        <section style={styles.card}>
-          <h2 style={styles.subheading}>Brand Verification</h2>
-
-          <p style={styles.muted}>
-            Current status:{" "}
-            <strong>{status.replaceAll("_", " ")}</strong>
-          </p>
-
-          {status === "APPROVED" && (
-            <p style={styles.success}>
-              Your brand is verified. You cannot resubmit verification.
-            </p>
-          )}
-
-          {["PENDING", "UNDER_REVIEW"].includes(status) && (
-            <p style={styles.muted}>
-              Your verification request is awaiting admin review.
-            </p>
-          )}
-
-          {canSubmit && (
-            <button
-              type="button"
-              onClick={handleVerificationSubmit}
-              disabled={submitting}
-              style={{
-                ...styles.button,
-                opacity: submitting ? 0.7 : 1,
-              }}
-            >
-              {submitting ? "Submitting..." : "Submit Verification"}
-            </button>
-          )}
-        </section>
-      )}
     </main>
   );
 }
@@ -316,16 +257,17 @@ const styles = {
     fontWeight: 700,
     letterSpacing: "1.5px",
   },
-  heading: { fontSize: "30px", margin: "8px 0" },
-  subheading: { fontSize: "20px", marginTop: 0 },
-  muted: { color: "#64748b", lineHeight: 1.6 },
-  status: {
-    padding: "8px 12px",
-    borderRadius: "8px",
-    background: "#e0f2fe",
-    color: "#075985",
-    fontSize: "13px",
-    fontWeight: 700,
+  heading: {
+    fontSize: "30px",
+    margin: "8px 0",
+  },
+  subheading: {
+    fontSize: "20px",
+    marginTop: 0,
+  },
+  muted: {
+    color: "#64748b",
+    lineHeight: 1.6,
   },
   card: {
     background: "#fff",
@@ -365,13 +307,12 @@ const styles = {
     fontWeight: 600,
     cursor: "pointer",
   },
-  success: { color: "#166534", marginBottom: "16px" },
-  error: { color: "#b91c1c", marginBottom: "16px" },
-  notice: {
-    padding: "16px",
-    background: "#fff7ed",
-    border: "1px solid #fed7aa",
-    borderRadius: "8px",
-    marginBottom: "20px",
+  success: {
+    color: "#166534",
+    marginBottom: "16px",
+  },
+  error: {
+    color: "#b91c1c",
+    marginBottom: "16px",
   },
 };

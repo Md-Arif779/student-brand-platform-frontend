@@ -17,7 +17,7 @@ import StudentDashboard from "../pages/student/StudentDashboard";
 
 import BrandProfile from "../pages/brand/BrandProfile";
 import BrandDashboard from "../pages/brand/BrandDashboard";
-import BrandVerification from "../pages/brand/BrandVerification";
+
 import ProtectedRoute from "../features/auth/ProtectedRoute";
 
 export const router = createBrowserRouter([
@@ -73,14 +73,7 @@ export const router = createBrowserRouter([
         </ProtectedRoute>
       ),
     },
-    {
-      path: "/brand/verification",
-      element: (
-        <ProtectedRoute allowedRoles={["BRAND"]}>
-          <BrandVerification />
-        </ProtectedRoute>
-      ),
-    },
+    
     {
       path: "/student/profile",
       element: (

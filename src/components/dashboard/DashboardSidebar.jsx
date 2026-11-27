@@ -18,7 +18,7 @@ function DashboardSidebar() {
       ? [
           { label: "Dashboard", to: "/brand/dashboard", end: true },
           { label: "Company Profile", to: "/brand/profile" },
-          { label: "Verification", to: "/brand/verification" },
+          
         ]
       : [
           { label: "Dashboard", to: "/student/dashboard", end: true },
