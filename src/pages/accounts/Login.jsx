@@ -63,16 +63,31 @@ export default function Login() {
         })
       );
 
-      // Normalize the role value returned by the backend.
+      // Normalize user role.
       const role = String(
         user.role ?? user.user_type ?? user.account_type ?? ""
       )
         .trim()
         .toUpperCase();
 
-      // Redirect according to the user's role.
+      // Brand login: check whether company profile exists.
       if (role === "BRAND") {
-        navigate("/brand/dashboard", { replace: true });
+        try {
+          await api.get("/brand/profile/");
+
+          // Existing company profile.
+          navigate("/brand/dashboard", { replace: true });
+        } catch (profileError) {
+          if (profileError.response?.status === 404) {
+            // New brand without company profile.
+            navigate("/brand/profile", { replace: true });
+          } else {
+            // Do not treat server/network errors as missing profiles.
+            setServerError(
+              "Login successful, but we could not verify your company profile. Please try again."
+            );
+          }
+        }
       } else if (role === "STUDENT") {
         navigate("/student/dashboard", { replace: true });
       } else if (role === "ADMIN" || role === "SUPERUSER") {

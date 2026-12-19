@@ -3,42 +3,6 @@ import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { API_ENDPOINTS } from "../../api/endpoints";
 
-const STATUS_CONFIG = {
-  PENDING: {
-    label: "Pending",
-    className: "border-amber-200 bg-amber-50 text-amber-800",
-    description:
-      "Your request has been submitted and is waiting for admin review.",
-  },
-  UNDER_REVIEW: {
-    label: "Under Review",
-    className: "border-blue-200 bg-blue-50 text-blue-800",
-    description: "Your documents are currently being reviewed.",
-  },
-  APPROVED: {
-    label: "Approved",
-    className: "border-green-200 bg-green-50 text-green-800",
-    description: "Your student verification has been approved.",
-  },
-  REJECTED: {
-    label: "Rejected",
-    className: "border-red-200 bg-red-50 text-red-800",
-    description:
-      "Please review the admin feedback and correct your information before resubmitting.",
-  },
-  RESUBMIT_REQUIRED: {
-    label: "Resubmission Required",
-    className: "border-orange-200 bg-orange-50 text-orange-800",
-    description:
-      "The admin has requested updated information or documents.",
-  },
-  NOT_SUBMITTED: {
-    label: "Not Submitted",
-    className: "border-gray-200 bg-gray-50 text-gray-700",
-    description: "Please submit your student verification information.",
-  },
-};
-
 const INITIAL_FORM = {
   university: "",
   department: "",
@@ -49,69 +13,143 @@ const INITIAL_FORM = {
   document: null,
 };
 
+const STATUS_CONFIG = {
+  PENDING: {
+    label: "Pending",
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+    description: "Your request has been submitted and is waiting for admin review.",
+  },
+  UNDER_REVIEW: {
+    label: "Under Review",
+    className: "border-blue-200 bg-blue-50 text-blue-800",
+    description: "Your verification request is currently being reviewed.",
+  },
+  APPROVED: {
+    label: "Approved",
+    className: "border-green-200 bg-green-50 text-green-800",
+    description: "Your student verification has been approved.",
+  },
+  REJECTED: {
+    label: "Rejected",
+    className: "border-red-200 bg-red-50 text-red-800",
+    description: "Please review the admin feedback and resubmit your information.",
+  },
+  RESUBMIT_REQUIRED: {
+    label: "Resubmission Required",
+    className: "border-orange-200 bg-orange-50 text-orange-800",
+    description: "The admin has requested updated information or documents.",
+  },
+  NOT_SUBMITTED: {
+    label: "Not Submitted",
+    className: "border-gray-200 bg-gray-50 text-gray-700",
+    description: "Submit your university information to verify your student status.",
+  },
+};
+
+const getResponseData = (response) => {
+  return response?.data?.data ?? response?.data ?? null;
+};
+
+const formatDate = (value) => {
+  if (!value) return "—";
+
+  return new Date(value).toLocaleString();
+};
+
+const Detail = ({ label, value }) => (
+  <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
+    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+      {label}
+    </p>
+    <p className="mt-1 break-words text-sm font-semibold text-gray-900">
+      {value || "—"}
+    </p>
+  </div>
+);
+
 export default function StudentVerification() {
   const [universities, setUniversities] = useState([]);
   const [verification, setVerification] = useState(null);
+  const [form, setForm] = useState(INITIAL_FORM);
 
   const [loading, setLoading] = useState(false);
-  const [loadingUniversities, setLoadingUniversities] = useState(true);
+  const [loadingPage, setLoadingPage] = useState(true);
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const [form, setForm] = useState(INITIAL_FORM);
-
   useEffect(() => {
-    let isMounted = true;
+    let mounted = true;
 
     const loadData = async () => {
-      setLoadingUniversities(true);
+      setLoadingPage(true);
       setError("");
 
-      const universityRequest = api
-        .get(API_ENDPOINTS.STUDENT.UNIVERSITIES)
-        .then((response) => {
-          if (isMounted) {
-            setUniversities(response.data.data || []);
-          }
-        })
-        .catch(() => {
-          if (isMounted) {
-            setError(
-              "Could not load universities. Please refresh the page."
-            );
-          }
-        })
-        .finally(() => {
-          if (isMounted) {
-            setLoadingUniversities(false);
-          }
-        });
+      try {
+        const [universityResponse, verificationResponse] =
+          await Promise.all([
+            api.get(API_ENDPOINTS.STUDENT.UNIVERSITIES),
+            api.get(API_ENDPOINTS.STUDENT.VERIFICATION),
+          ]);
 
-      const verificationRequest = api
-        .get(API_ENDPOINTS.STUDENT.VERIFICATION)
-        .then((response) => {
-          if (isMounted) {
-            setVerification(response.data.data || null);
-          }
-        })
-        .catch((err) => {
-          if (isMounted) {
-            setError(
-              err.response?.data?.message ||
-                "Could not load verification status. Please log in again."
-            );
-          }
-        });
+        if (!mounted) return;
 
-      await Promise.all([universityRequest, verificationRequest]);
+        const universityData = getResponseData(universityResponse);
+        const verificationData = getResponseData(verificationResponse);
+
+        setUniversities(
+          Array.isArray(universityData) ? universityData : []
+        );
+
+        const existing = verificationData || null;
+
+        setVerification(existing);
+
+        if (existing) {
+          setForm({
+            university: existing.university || "",
+            department: existing.department || "",
+            university_student_id:
+              existing.university_student_id || "",
+            graduation_year: existing.graduation_year || "",
+            method: existing.method || "STUDENT_ID",
+            university_email: existing.university_email || "",
+            document: null,
+          });
+        }
+      } catch (err) {
+        if (mounted) {
+          setError(
+            err.response?.data?.message ||
+              "Could not load verification information. Please refresh."
+          );
+        }
+      } finally {
+        if (mounted) {
+          setLoadingPage(false);
+        }
+      }
     };
 
     loadData();
 
     return () => {
-      isMounted = false;
+      mounted = false;
     };
   }, []);
+
+  const status = verification?.status || "NOT_SUBMITTED";
+  const statusConfig =
+    STATUS_CONFIG[status] || STATUS_CONFIG.NOT_SUBMITTED;
+
+  const isApproved = status === "APPROVED";
+
+  const canSubmit =
+    !verification ||
+    ["REJECTED", "RESUBMIT_REQUIRED"].includes(status);
+
+  const isWaiting =
+    ["PENDING", "UNDER_REVIEW"].includes(status);
 
   const handleChange = (event) => {
     const { name, value, files } = event.target;
@@ -128,10 +166,7 @@ export default function StudentVerification() {
     setError("");
     setMessage("");
 
-    if (verification?.status === "APPROVED") {
-      setError("Your verification is already approved.");
-      return;
-    }
+    if (!canSubmit) return;
 
     if (!form.university) {
       setError("Please select your university.");
@@ -154,18 +189,6 @@ export default function StudentVerification() {
     }
 
     if (
-      (form.method === "STUDENT_ID" ||
-        form.method === "ENROLLMENT_DOCUMENT") &&
-      !form.document &&
-      !verification?.document
-    ) {
-      setError(
-        "Please select your student ID card or enrollment document."
-      );
-      return;
-    }
-
-    if (
       form.method === "UNIVERSITY_EMAIL" &&
       !form.university_email.trim()
     ) {
@@ -173,20 +196,32 @@ export default function StudentVerification() {
       return;
     }
 
-    if (form.document && form.document.size > 5 * 1024 * 1024) {
-      setError("The document must not exceed 5 MB.");
+    const needsDocument = [
+      "STUDENT_ID",
+      "ENROLLMENT_DOCUMENT",
+    ].includes(form.method);
+
+    if (
+      needsDocument &&
+      !form.document &&
+      !verification?.document
+    ) {
+      setError("Please upload your student ID or enrollment document.");
       return;
     }
 
-    const allowedExtensions = ["pdf", "jpg", "jpeg", "png"];
-
     if (form.document) {
+      if (form.document.size > 5 * 1024 * 1024) {
+        setError("The document must not exceed 5 MB.");
+        return;
+      }
+
       const extension = form.document.name
         .split(".")
         .pop()
         .toLowerCase();
 
-      if (!allowedExtensions.includes(extension)) {
+      if (!["pdf", "jpg", "jpeg", "png"].includes(extension)) {
         setError("Only PDF, JPG, JPEG, and PNG files are allowed.");
         return;
       }
@@ -202,7 +237,12 @@ export default function StudentVerification() {
     );
     formData.append("graduation_year", form.graduation_year);
     formData.append("method", form.method);
-    formData.append("university_email", form.university_email.trim());
+    formData.append(
+      "university_email",
+      form.method === "UNIVERSITY_EMAIL"
+        ? form.university_email.trim()
+        : ""
+    );
 
     if (form.document) {
       formData.append("document", form.document);
@@ -213,46 +253,50 @@ export default function StudentVerification() {
 
       const response = await api.post(
         API_ENDPOINTS.STUDENT.VERIFICATION,
-        formData,
-        {
-          headers: {
-            "Content-Type": undefined,
-          },
-        }
+        formData
       );
 
-      setVerification(response.data.data || null);
+      const updated = getResponseData(response);
+
+      setVerification(updated);
+
+      if (updated) {
+        setForm({
+          university: updated.university || "",
+          department: updated.department || "",
+          university_student_id:
+            updated.university_student_id || "",
+          graduation_year: updated.graduation_year || "",
+          method: updated.method || "STUDENT_ID",
+          university_email: updated.university_email || "",
+          document: null,
+        });
+      }
 
       setMessage(
         response.data.message ||
           "Verification request submitted successfully."
       );
-
-      setForm((previous) => ({
-        ...previous,
-        document: null,
-      }));
     } catch (err) {
-      const responseData = err.response?.data;
+      const data = err.response?.data;
 
-      if (responseData && typeof responseData === "object") {
-        const details = Object.entries(responseData)
+      if (data && typeof data === "object") {
+        const details = Object.entries(data)
           .map(([key, value]) => {
-            const text = Array.isArray(value)
+            const detail = Array.isArray(value)
               ? value.join(" ")
               : typeof value === "string"
                 ? value
                 : JSON.stringify(value);
 
-            return `${key}: ${text}`;
+            return `${key}: ${detail}`;
           })
           .join("\n");
 
-        setError(details || "Verification request failed.");
+        setError(details || "Verification submission failed.");
       } else {
         setError(
-          err.message ||
-            "Could not connect to the server. Please check your backend."
+          err.message || "Could not connect to the server."
         );
       }
     } finally {
@@ -260,364 +304,450 @@ export default function StudentVerification() {
     }
   };
 
-  const status =
-    verification?.status || "NOT_SUBMITTED";
-
-  const statusConfig =
-    STATUS_CONFIG[status] || STATUS_CONFIG.NOT_SUBMITTED;
-
-  const isApproved = status === "APPROVED";
-
-  const canResubmit =
-    !verification ||
-    ["REJECTED", "RESUBMIT_REQUIRED"].includes(status);
+  if (loadingPage) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-10">
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
+          <p className="text-sm text-gray-500">
+            Loading verification information...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Student Verification
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+      {/* Header */}
+      <div>
+        <p className="text-sm font-semibold text-blue-600">
+          STUDENT ACCOUNT
+        </p>
+
+        <h1 className="mt-1 text-2xl font-bold text-gray-900">
+          University Verification
         </h1>
 
         <p className="mt-2 text-sm text-gray-600">
-          Submit your university information to verify your student status.
+          Verify your university student status to access
+          student-only opportunities.
         </p>
+      </div>
 
-        {/* Verification Status */}
+      {/* Error */}
+      {error && (
         <div
-          className={`mt-6 rounded-lg border p-4 ${statusConfig.className}`}
+          role="alert"
+          className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium opacity-80">
-                University Verification Status
-              </p>
+          {error}
+        </div>
+      )}
 
-              <h2 className="mt-1 text-xl font-bold">
-                {statusConfig.label}
-              </h2>
-            </div>
+      {/* Success */}
+      {message && (
+        <div
+          role="status"
+          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
+        >
+          {message}
+        </div>
+      )}
 
-            <span className="rounded-full border border-current px-3 py-1 text-xs font-semibold">
-              {status.replaceAll("_", " ")}
-            </span>
+      {/* Status Card */}
+      <div
+        className={`rounded-xl border p-6 ${statusConfig.className}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium opacity-80">
+              Verification Status
+            </p>
+
+            <h2 className="mt-1 text-2xl font-bold">
+              {statusConfig.label}
+            </h2>
           </div>
 
-          <p className="mt-3 text-sm">
-            {statusConfig.description}
+          <span className="rounded-full border border-current px-3 py-1 text-xs font-bold">
+            {status.replaceAll("_", " ")}
+          </span>
+        </div>
+
+        <p className="mt-3 text-sm">
+          {statusConfig.description}
+        </p>
+
+        {verification?.submitted_at && (
+          <p className="mt-3 text-xs opacity-75">
+            Submitted: {formatDate(verification.submitted_at)}
           </p>
+        )}
 
-          {verification?.university_name && (
-            <p className="mt-3 text-sm">
-              <strong>University:</strong>{" "}
-              {verification.university_name}
-            </p>
-          )}
+        {verification?.reviewed_at && (
+          <p className="mt-1 text-xs opacity-75">
+            Last reviewed: {formatDate(verification.reviewed_at)}
+          </p>
+        )}
+      </div>
 
-          {verification?.department && (
-            <p className="mt-1 text-sm">
-              <strong>Department:</strong>{" "}
-              {verification.department}
-            </p>
-          )}
+      {/* Existing Verification Information */}
+      {verification && (
+        <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">
+                Submitted Information
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Your university verification details.
+              </p>
+            </div>
 
-          {verification?.rejection_reason && (
-            <div className="mt-4 rounded-lg border border-red-200 bg-white p-4 text-gray-800">
-              <p className="font-semibold text-red-700">
-                Admin Feedback
+            {isApproved && (
+              <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                Verified Student
+              </span>
+            )}
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Detail
+              label="University"
+              value={verification.university_name}
+            />
+
+            <Detail
+              label="Department"
+              value={verification.department}
+            />
+
+            <Detail
+              label="University Student ID"
+              value={verification.university_student_id}
+            />
+
+            <Detail
+              label="Graduation Year"
+              value={verification.graduation_year}
+            />
+
+            <Detail
+              label="Verification Method"
+              value={verification.method?.replaceAll("_", " ")}
+            />
+
+            <Detail
+              label="University Email"
+              value={verification.university_email}
+            />
+          </div>
+
+          {verification.document && (
+            <div className="mt-4 rounded-lg border border-gray-200 p-4">
+              <p className="text-xs font-medium uppercase text-gray-500">
+                Uploaded Document
               </p>
 
-              <p className="mt-2 whitespace-pre-line text-sm">
+              <a
+                href={
+                  verification.document.startsWith("http")
+                    ? verification.document
+                    : `http://127.0.0.1:8000${verification.document}`
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex text-sm font-semibold text-blue-600 hover:underline"
+              >
+                View Uploaded Document
+              </a>
+            </div>
+          )}
+
+          {verification.rejection_reason && (
+            <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4">
+              <h3 className="font-semibold text-red-800">
+                Admin Feedback
+              </h3>
+
+              <p className="mt-2 whitespace-pre-line text-sm text-red-700">
                 {verification.rejection_reason}
               </p>
             </div>
           )}
+        </section>
+      )}
 
-          {verification?.submitted_at && (
-            <p className="mt-3 text-xs opacity-75">
-              Submitted:{" "}
-              {new Date(verification.submitted_at).toLocaleString()}
+      {/* Waiting State */}
+      {isWaiting && (
+        <section className="rounded-xl border border-blue-200 bg-blue-50 p-5">
+          <h3 className="font-semibold text-blue-900">
+            Your request is being processed
+          </h3>
+
+          <p className="mt-2 text-sm text-blue-800">
+            You can view your submitted information above.
+            You cannot submit another request while this one
+            is pending or under review.
+          </p>
+        </section>
+      )}
+
+      {/* Approved State */}
+      {isApproved && (
+        <section className="rounded-xl border border-green-200 bg-green-50 p-5">
+          <h3 className="font-semibold text-green-900">
+            Verification Complete
+          </h3>
+
+          <p className="mt-2 text-sm text-green-800">
+            Your university verification is approved. Your
+            account can now access features that require
+            verified student status, subject to platform rules.
+          </p>
+        </section>
+      )}
+
+      {/* Form */}
+      {canSubmit && (
+        <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="mb-6">
+            <h2 className="text-lg font-bold text-gray-900">
+              {verification
+                ? "Update Verification Information"
+                : "Submit Verification"}
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Provide accurate information matching your
+              university records.
             </p>
-          )}
-
-          {verification?.reviewed_at && (
-            <p className="mt-1 text-xs opacity-75">
-              Last reviewed:{" "}
-              {new Date(verification.reviewed_at).toLocaleString()}
-            </p>
-          )}
-        </div>
-
-        {/* Success Message */}
-        {message && (
-          <div
-            role="status"
-            className="mt-5 whitespace-pre-line rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
-          >
-            {message}
           </div>
-        )}
 
-        {/* Error Message */}
-        {error && (
-          <div
-            role="alert"
-            className="mt-5 whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
-
-        {/* Approved State */}
-        {isApproved ? (
-          <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
-            <h3 className="font-semibold text-green-900">
-              Verification Complete
-            </h3>
-
-            <p className="mt-2 text-sm text-green-800">
-              Your student verification has been approved. You do not
-              need to submit another request.
-            </p>
-          </div>
-        ) : (
-          <>
-            {loadingUniversities ? (
-              <p className="mt-6 text-gray-600">
-                Loading universities...
-              </p>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                className="mt-6 space-y-5"
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* University */}
+            <div>
+              <label
+                htmlFor="university"
+                className="mb-2 block text-sm font-semibold text-gray-700"
               >
-                <h3 className="text-lg font-semibold text-gray-900">
-                  {canResubmit
-                    ? "Verification Information"
-                    : "Submitted Information"}
-                </h3>
+                University *
+              </label>
 
-                {status === "PENDING" ||
-                status === "UNDER_REVIEW" ? (
-                  <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-                    Your request is already submitted. If the backend
-                    does not allow another submission while it is pending
-                    or under review, wait for the admin's decision.
-                  </p>
-                ) : null}
+              <select
+                id="university"
+                name="university"
+                value={form.university}
+                onChange={handleChange}
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="">Select your university</option>
 
-                <div>
-                  <label
-                    htmlFor="university"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    University
-                  </label>
+                {universities.map((university) => (
+                  <option key={university.id} value={university.id}>
+                    {university.name}
+                  </option>
+                ))}
+              </select>
 
-                  <select
-                    id="university"
-                    name="university"
-                    value={form.university}
+              {universities.length === 0 && (
+                <p className="mt-2 text-sm text-amber-700">
+                  No active universities found. Please contact
+                  the administrator.
+                </p>
+              )}
+            </div>
+
+            {/* Department */}
+            <div>
+              <label
+                htmlFor="department"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                Department *
+              </label>
+
+              <input
+                id="department"
+                name="department"
+                value={form.department}
+                onChange={handleChange}
+                placeholder="e.g. Computer Science and Engineering"
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {/* Student ID */}
+            <div>
+              <label
+                htmlFor="university_student_id"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                University Student ID *
+              </label>
+
+              <input
+                id="university_student_id"
+                name="university_student_id"
+                value={form.university_student_id}
+                onChange={handleChange}
+                placeholder="Enter your student ID"
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {/* Graduation Year */}
+            <div>
+              <label
+                htmlFor="graduation_year"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                Graduation Year *
+              </label>
+
+              <input
+                id="graduation_year"
+                name="graduation_year"
+                type="number"
+                min="2000"
+                max="2100"
+                value={form.graduation_year}
+                onChange={handleChange}
+                placeholder="e.g. 2027"
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {/* Method */}
+            <div>
+              <label
+                htmlFor="method"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                Verification Method *
+              </label>
+
+              <select
+                id="method"
+                name="method"
+                value={form.method}
+                onChange={handleChange}
+                disabled={loading}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="STUDENT_ID">
+                  Student ID Card
+                </option>
+
+                <option value="UNIVERSITY_EMAIL">
+                  University Email
+                </option>
+
+                <option value="ENROLLMENT_DOCUMENT">
+                  Enrollment Document
+                </option>
+              </select>
+            </div>
+
+            {/* University Email */}
+            {form.method === "UNIVERSITY_EMAIL" && (
+              <div>
+                <label
+                  htmlFor="university_email"
+                  className="mb-2 block text-sm font-semibold text-gray-700"
+                >
+                  University Email *
+                </label>
+
+                <input
+                  id="university_email"
+                  name="university_email"
+                  type="email"
+                  value={form.university_email}
+                  onChange={handleChange}
+                  placeholder="yourname@university.edu"
+                  required
+                  disabled={loading}
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+                />
+
+                <p className="mt-2 text-xs text-gray-500">
+                  The submitted email will be reviewed. Email
+                  ownership verification is not performed by
+                  this form itself.
+                </p>
+              </div>
+            )}
+
+            {/* Document */}
+            {["STUDENT_ID", "ENROLLMENT_DOCUMENT"].includes(
+              form.method
+            ) && (
+              <div>
+                <label
+                  htmlFor="document"
+                  className="mb-2 block text-sm font-semibold text-gray-700"
+                >
+                  {form.method === "STUDENT_ID"
+                    ? "Student ID Card"
+                    : "Enrollment Document"}
+                  {" "}*
+                </label>
+
+                <div className="rounded-lg border-2 border-dashed border-gray-300 p-5">
+                  <input
+                    id="document"
+                    name="document"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
                     onChange={handleChange}
-                    required
-                    disabled={!canResubmit || loading}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                  >
-                    <option value="">
-                      Select your university
-                    </option>
+                    required={!verification?.document}
+                    disabled={loading}
+                    className="w-full text-sm"
+                  />
 
-                    {universities.map((university) => (
-                      <option
-                        key={university.id}
-                        value={university.id}
-                      >
-                        {university.name}
-                      </option>
-                    ))}
-                  </select>
+                  <p className="mt-2 text-xs text-gray-500">
+                    PDF, JPG, JPEG or PNG. Maximum size 5 MB.
+                  </p>
 
-                  {universities.length === 0 && (
-                    <p className="mt-1 text-sm text-amber-700">
-                      No active universities found. Add one through
-                      Django Admin.
+                  {form.document && (
+                    <p className="mt-2 text-sm font-medium text-blue-700">
+                      Selected: {form.document.name}
+                    </p>
+                  )}
+
+                  {!form.document && verification?.document && (
+                    <p className="mt-2 text-sm text-gray-600">
+                      Your previous document is available.
+                      Upload a new file only if you want to replace it.
                     </p>
                   )}
                 </div>
-
-                <div>
-                  <label
-                    htmlFor="department"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    Department
-                  </label>
-
-                  <input
-                    id="department"
-                    name="department"
-                    value={form.department}
-                    onChange={handleChange}
-                    placeholder="e.g. CSE"
-                    required
-                    disabled={!canResubmit || loading}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="university_student_id"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    University Student ID
-                  </label>
-
-                  <input
-                    id="university_student_id"
-                    name="university_student_id"
-                    value={form.university_student_id}
-                    onChange={handleChange}
-                    placeholder="Enter your student ID"
-                    required
-                    disabled={!canResubmit || loading}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="graduation_year"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    Graduation Year
-                  </label>
-
-                  <input
-                    id="graduation_year"
-                    name="graduation_year"
-                    type="number"
-                    min="2000"
-                    max="2100"
-                    value={form.graduation_year}
-                    onChange={handleChange}
-                    placeholder="e.g. 2027"
-                    required
-                    disabled={!canResubmit || loading}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="method"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    Verification Method
-                  </label>
-
-                  <select
-                    id="method"
-                    name="method"
-                    value={form.method}
-                    onChange={handleChange}
-                    disabled={!canResubmit || loading}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                  >
-                    <option value="STUDENT_ID">
-                      Student ID Card
-                    </option>
-                    <option value="UNIVERSITY_EMAIL">
-                      University Email
-                    </option>
-                    <option value="ENROLLMENT_DOCUMENT">
-                      Enrollment Document
-                    </option>
-                  </select>
-                </div>
-
-                {form.method === "UNIVERSITY_EMAIL" && (
-                  <div>
-                    <label
-                      htmlFor="university_email"
-                      className="mb-1 block text-sm font-medium text-gray-700"
-                    >
-                      University Email
-                    </label>
-
-                    <input
-                      id="university_email"
-                      name="university_email"
-                      type="email"
-                      value={form.university_email}
-                      onChange={handleChange}
-                      placeholder="name@university.edu"
-                      required
-                      disabled={!canResubmit || loading}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                    />
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Entering an email submits it for review; this
-                      form does not itself verify ownership of that email.
-                    </p>
-                  </div>
-                )}
-
-                {(form.method === "STUDENT_ID" ||
-                  form.method === "ENROLLMENT_DOCUMENT") && (
-                  <div>
-                    <label
-                      htmlFor="document"
-                      className="mb-1 block text-sm font-medium text-gray-700"
-                    >
-                      Upload Document (PDF, JPG, PNG — max 5 MB)
-                    </label>
-
-                    <input
-                      id="document"
-                      name="document"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={handleChange}
-                      required={!verification?.document}
-                      disabled={!canResubmit || loading}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 disabled:bg-gray-100"
-                    />
-
-                    {form.document && (
-                      <p className="mt-1 text-sm text-gray-600">
-                        Selected: {form.document.name}
-                      </p>
-                    )}
-
-                    {!form.document && verification?.document && (
-                      <p className="mt-1 text-sm text-gray-600">
-                        A document was previously uploaded. Select a
-                        new file if you need to replace it.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {canResubmit && (
-                  <button
-                    type="submit"
-                    disabled={loading || loadingUniversities}
-                    className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {loading
-                      ? "Submitting..."
-                      : verification
-                        ? "Resubmit Verification"
-                        : "Submit Verification"}
-                  </button>
-                )}
-              </form>
+              </div>
             )}
-          </>
-        )}
-      </div>
+
+            <button
+              type="submit"
+              disabled={loading || universities.length === 0}
+              className="w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading
+                ? "Submitting..."
+                : verification
+                  ? "Resubmit Verification"
+                  : "Submit Verification"}
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

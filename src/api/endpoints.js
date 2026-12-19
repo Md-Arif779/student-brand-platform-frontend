@@ -14,9 +14,25 @@ export const API_ENDPOINTS = {
     RESET_PASSWORD: "/auth/reset-password/",
   },
 
+
   STUDENT: {
-    PROFILE: "/student/profile/",
-    UNIVERSITIES: "/student/universities/",
-    VERIFICATION: "/student/verification/",
-  },
+  PROFILE: "/student/profile/",
+
+  UNIVERSITIES: "/student/universities/",
+  DEPARTMENTS: (universityId) =>
+    `/student/universities/${universityId}/departments/`,
+
+  VERIFICATION: "/student/verification/",
+
+  EDUCATION: "/student/education/",
+
+  INTERESTS: "/student/interests/",
+  SKILLS_INTERESTS: "/student/skills-interests/",
+
+  PORTFOLIO: "/student/portfolio/",
+
+  SOCIAL_PROFILES: "/student/social-profiles/",
+
+  PROFILE_MEDIA: "/student/profile-media/",
+},
 };
