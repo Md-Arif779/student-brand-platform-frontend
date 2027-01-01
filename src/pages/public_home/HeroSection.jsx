@@ -48,32 +48,31 @@ function HeroSection() {
             </span>
 
             <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#5B4BDB] sm:text-sm">
-              Bangladesh's Student Opportunity Platform
+              Where Student Talent Gets Paid
             </span>
           </div>
 
-          {/* Heading */}
+          {/* Main Heading */}
           <h1 className="mt-8 max-w-2xl text-[46px] font-black leading-[1.08] tracking-[-2.5px] text-[#17152F] sm:text-6xl lg:text-[72px]">
-
-            Your Talent.
+            Your Career Starts
 
             <br />
 
-            Your Opportunity.
+            Before Graduation.
 
             <br />
 
             <span className="bg-gradient-to-r from-[#5B4BDB] via-[#7865F5] to-[#2399F2] bg-clip-text text-transparent">
-              Your Future.
+              Learn. Work. Earn. Grow.
             </span>
-
           </h1>
 
           {/* Description */}
           <p className="mt-7 max-w-xl text-base leading-8 text-[#686780] sm:text-lg">
-            Turn your skills into real opportunities. Connect with
-            leading brands, work on meaningful projects, gain
-            professional experience, and earn while you grow.
+            ReachKet is where students meet real brands. Showcase your
+            talent, work on meaningful projects, gain practical
+            experience, and get paid while building your professional
+            future.
           </p>
 
           {/* CTA Buttons */}
@@ -84,7 +83,9 @@ function HeroSection() {
               className="group inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#5B4BDB] to-[#7865F5] px-7 py-4 font-bold text-white shadow-lg shadow-[#5B4BDB]/25 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#5B4BDB]/30"
             >
               <GraduationCap size={20} />
+
               Join as Student
+
               <ArrowRight
                 size={18}
                 className="transition-transform group-hover:translate-x-1"
@@ -96,7 +97,9 @@ function HeroSection() {
               className="group inline-flex items-center justify-center gap-3 rounded-xl border border-[#DCD9F4] bg-white px-7 py-4 font-bold text-[#282447] shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#A99EFF] hover:bg-[#F3F1FF]"
             >
               <BriefcaseBusiness size={19} />
+
               Hire Student Talent
+
               <ArrowUpRight
                 size={18}
                 className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
@@ -105,27 +108,32 @@ function HeroSection() {
 
           </div>
 
-          {/* Benefits */}
+          {/* Core Benefits */}
           <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
             {[
-              "Real Projects",
-              "Verified Students",
-              "Paid Opportunities",
+              "Show Your Talent",
+              "Get Paid",
+              "Build Your Future",
             ].map((item) => (
               <div
                 key={item}
                 className="flex items-center gap-2 text-sm font-semibold text-[#686780]"
               >
-                <CheckCircle2 size={17} className="text-[#5B4BDB]" />
+                <CheckCircle2
+                  size={17}
+                  className="text-[#5B4BDB]"
+                />
+
                 {item}
               </div>
             ))}
           </div>
 
-          {/* Social Proof */}
+          {/* Brand Connection */}
           <div className="mt-12 flex items-center gap-4 border-t border-[#E4E1F5] pt-7">
 
             <div className="flex -space-x-3">
+
               <div className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#F7F7FF] bg-[#E8E3FF] text-[#5B4BDB]">
                 <GraduationCap size={19} />
               </div>
@@ -137,15 +145,16 @@ function HeroSection() {
               <div className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#F7F7FF] bg-[#EEE3FF] text-[#8955D8]">
                 <BriefcaseBusiness size={18} />
               </div>
+
             </div>
 
             <div>
               <p className="text-sm font-extrabold text-[#17152F]">
-                Where talent meets opportunity.
+                Where Students Meet Real Brands.
               </p>
 
               <p className="mt-0.5 text-xs text-[#85839D]">
-                Build your experience. Shape your future.
+                Real connections. Real projects. Real opportunities.
               </p>
             </div>
 
@@ -170,6 +179,7 @@ function HeroSection() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#6C5CE7]" />
+
                   <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-[#8B89A4]">
                     ReachKet Marketplace
                   </p>
@@ -316,8 +326,9 @@ function HeroSection() {
               </div>
             </div>
 
-            {/* Opportunity 3 - Mini Highlight */}
+            {/* Opportunity 3 */}
             <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#ECEAF7] bg-[#FAFAFF] p-3.5">
+
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F6F0] text-[#269B70]">
                 <Zap size={20} />
               </div>
@@ -326,18 +337,23 @@ function HeroSection() {
                 <p className="text-sm font-extrabold text-[#25223F]">
                   Your next big break starts here.
                 </p>
+
                 <p className="mt-0.5 text-xs text-[#9290A7]">
                   Explore projects that match your skills.
                 </p>
               </div>
 
-              <Star size={18} className="shrink-0 fill-[#F3C969] text-[#F3C969]" />
+              <Star
+                size={18}
+                className="shrink-0 fill-[#F3C969] text-[#F3C969]"
+              />
             </div>
 
             {/* Bottom Banner */}
             <div className="relative mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#4033B8] via-[#6250DB] to-[#398EE5] p-5">
 
               <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[20px] border-white/10" />
+
               <div className="absolute -bottom-16 right-24 h-32 w-32 rounded-full bg-white/10" />
 
               <div className="relative flex items-center justify-between gap-3">

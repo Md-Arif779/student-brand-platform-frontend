@@ -4,8 +4,7 @@ import { createBrowserRouter } from "react-router-dom";
 import PublicLayout from "../layouts/PublicLayout";
 import DashboardLayout from "../layouts/DashboardLayout";
 import VerifiedStudentRoute from "../features/auth/VerifiedStudentRoute";
-
-import Brands from "../pages/brandes";
+import Brandes from "../pages/brandes";
 import Students from "../pages/Students";
 import Home from "../pages/Home";
 import Login from "../pages/accounts/Login";
@@ -13,6 +12,7 @@ import Signup from "../pages/accounts/Signup";
 import StudentSignup from "../pages/accounts/StudentSignup";
 import BrandSignup from "../pages/accounts/BrandSignup";
 import VerifyOTP from "../pages/accounts/VerifyOTP";
+import HowItWorks from "../pages/HowItWorks";
 
 import StudentProfile from "../pages/student/StudentProfile";
 import StudentVerification from "../pages/student/StudentVerification";
@@ -64,6 +64,31 @@ import AllPackages from "../pages/adminpackage/AllPackages";
 import CreatePackage from "../pages/adminpackage/CreatePackage";
 import Subscriptions from "../pages/adminpackage/Subscriptions";
 
+import PackageDetails from "../pages/public_home/PackageDetails";
+import Checkout from "../pages/brand_payment/Checkout";
+import PaymentMethod from "../pages/brand_payment/PaymentMethod";
+import PaymentAccounts from "../pages/admin_accounts/PaymentAccounts";
+import ManualPaymentReview from "../pages/admin_accounts/ManualPaymentReview";
+import Payments from "../pages/admin_accounts/Payments";
+import RefundManagement from "../pages/admin_accounts/RefundManagement";
+import CommissionManagement from "../pages/admin_accounts/CommissionManagement";
+import WithdrawalRequests from "../pages/admin_accounts/WithdrawalRequests";
+import PublicGigDetails from "../pages/public_home/GigDetails";
+import StudentExploreGigs from "../pages/student_gigs/StudentExploreGigs";
+import StudentMyApplications from "../pages/student_gigs/StudentMyApplications";
+import StudentMyContracts from "../pages/student_work/StudentMyContracts";
+import StudentContractDetails from "../pages/student_work/StudentContractDetails";
+import StudentWorkSubmissions from "../pages/student_work/StudentWorkSubmissions";
+import StudentSubmissionHistory from "../pages/student_work/StudentSubmissionHistory";
+import StudentMyReviews from "../pages/student_work/StudentMyReviews";
+import StudentWallet from "../pages/Wallet & Earnings/studentWallet";
+import StudentWithdrawals from "../pages/Wallet & Earnings/studentWithdrawals";
+import StudentTransactions from "../pages/Wallet & Earnings/studentTransactions";
+import StudentEarnings from "../pages/Wallet & Earnings/studentEarnings";
+import StudentNotifications from "../pages/student/StudentNotifications";
+import StudentDetails from "../pages/public_students/StudentDetails";
+import AdminNotifications from "../pages/admin_notification/AdminNotifications";
+
 export const router = createBrowserRouter([
   // Public website
   {
@@ -79,8 +104,17 @@ export const router = createBrowserRouter([
 },
 {
   path: "brands",
-  element: <Brands />,
+  element: <Brandes />,
 },
+{
+  path: "packages/:id",
+  element: <PackageDetails />,
+},
+{
+  path: "/gigs/:id",
+  element: <PublicGigDetails />,
+},
+
       {
         path: "/login",
         element: <Login />,
@@ -101,6 +135,15 @@ export const router = createBrowserRouter([
         path: "/verify-otp",
         element: <VerifyOTP />,
       },
+      {
+  path: "/how-it-works",
+  element: <HowItWorks />,
+},
+{
+  path: "/students/:studentId",
+  element: <StudentDetails />,
+},
+
     ],
   },
 
@@ -130,6 +173,14 @@ export const router = createBrowserRouter([
   element: (
     <ProtectedRoute allowedRoles={["ADMIN"]}>
       <AdminStudents />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/notifications",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <AdminNotifications />
     </ProtectedRoute>
   ),
 },
@@ -234,6 +285,54 @@ export const router = createBrowserRouter([
   element: (
     <ProtectedRoute allowedRoles={["ADMIN"]}>
       <Subscriptions />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/payment-accounts",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <PaymentAccounts />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/manual-payments",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <ManualPaymentReview />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/payments",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <Payments />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/refunds",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <RefundManagement />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/commissions",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <CommissionManagement />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/admin/withdrawals",
+  element: (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <WithdrawalRequests />
     </ProtectedRoute>
   ),
 },
@@ -351,6 +450,30 @@ export const router = createBrowserRouter([
   ),
 },
 {
+  path: "/brand/packages/checkout/:id",
+  element: (
+    <ProtectedRoute allowedRoles={["BRAND"]}>
+      <Checkout />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/brand/payments/:id",
+  element: (
+    <ProtectedRoute allowedRoles={["BRAND"]}>
+      <PaymentMethod />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/brand/gig-payments/:id",
+  element: (
+    <ProtectedRoute allowedRoles={["BRAND"]}>
+      <PaymentMethod />
+    </ProtectedRoute>
+  ),
+},
+{
   path: "/brand/payments",
   element: (
     <ProtectedRoute allowedRoles={["BRAND"]}>
@@ -453,6 +576,102 @@ export const router = createBrowserRouter([
       <VerifiedStudentRoute>
         <StudentSocialProfiles />
       </VerifiedStudentRoute>
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/gigs",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentExploreGigs />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/applications",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentMyApplications />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/contracts",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentMyContracts />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/contracts/:id",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentContractDetails />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/submissions",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentWorkSubmissions />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/submissions/history",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentSubmissionHistory />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/reviews",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentMyReviews />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/wallet",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentWallet />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/withdrawals",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentWithdrawals />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/transactions",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentTransactions />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/earnings",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentEarnings />
+    </ProtectedRoute>
+  ),
+},
+{
+  path: "/student/notifications",
+  element: (
+    <ProtectedRoute allowedRoles={["STUDENT"]}>
+      <StudentNotifications />
     </ProtectedRoute>
   ),
 },

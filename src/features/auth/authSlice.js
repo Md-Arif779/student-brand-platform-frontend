@@ -1,3 +1,4 @@
+
 import { createSlice } from "@reduxjs/toolkit";
 
 const storedUser = localStorage.getItem("user");
@@ -14,6 +15,7 @@ const initialState = {
 const authSlice = createSlice({
   name: "auth",
   initialState,
+
   reducers: {
     loginSuccess: (state, action) => {
       const { user, access, refresh } = action.payload;
@@ -26,6 +28,20 @@ const authSlice = createSlice({
       localStorage.setItem("user", JSON.stringify(user));
       localStorage.setItem("access", access);
       localStorage.setItem("refresh", refresh);
+    },
+
+    // Update tokens after automatic refresh
+    tokenUpdated: (state, action) => {
+      const { access, refresh } = action.payload;
+
+      state.access = access;
+
+      localStorage.setItem("access", access);
+
+      if (refresh) {
+        state.refresh = refresh;
+        localStorage.setItem("refresh", refresh);
+      }
     },
 
     logoutSuccess: (state) => {
@@ -41,6 +57,10 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginSuccess, logoutSuccess } = authSlice.actions;
+export const {
+  loginSuccess,
+  tokenUpdated,
+  logoutSuccess,
+} = authSlice.actions;
 
 export default authSlice.reducer;

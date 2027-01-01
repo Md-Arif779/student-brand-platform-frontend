@@ -14,6 +14,7 @@ import {
   RefreshCw,
   LoaderCircle,
   AlertCircle,
+  Send,
 } from "lucide-react";
 
 import api from "../../api/axios";
@@ -94,6 +95,10 @@ export default function GigDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [submitting, setSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
   const fetchGigDetails = async () => {
     try {
       setLoading(true);
@@ -115,6 +120,38 @@ export default function GigDetails() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSubmitForReview = async () => {
+    try {
+      setSubmitting(true);
+      setSubmitError("");
+      setSubmitMessage("");
+
+      await api.post(`/brand/gigs/${id}/submit/`);
+
+      setSubmitMessage(
+        "GIG successfully submitted for admin review."
+      );
+
+      await fetchGigDetails();
+    } catch (err) {
+      console.error("GIG submission error:", err);
+
+      const data = err?.response?.data;
+
+      const errorMessage =
+        data?.message ||
+        data?.detail ||
+        (data?.errors
+          ? Object.values(data.errors).flat().join(" ")
+          : null) ||
+        "Unable to submit GIG for review.";
+
+      setSubmitError(errorMessage);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -185,14 +222,45 @@ export default function GigDetails() {
           Back to My GIGs
         </button>
 
-        <button
-          onClick={fetchGigDetails}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={fetchGigDetails}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+
+          {["DRAFT", "CHANGES_REQUIRED"].includes(status) && (
+            <button
+              onClick={handleSubmitForReview}
+              disabled={submitting}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <Send size={16} />
+              )}
+
+              {submitting ? "Submitting..." : "Submit for Review"}
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Submission Messages */}
+      {submitMessage && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-700">
+          {submitMessage}
+        </div>
+      )}
+
+      {submitError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          {submitError}
+        </div>
+      )}
 
       {/* Title */}
       <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">

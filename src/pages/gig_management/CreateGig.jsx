@@ -14,6 +14,9 @@ import {
   MapPin,
   Plus,
   Trash2,
+  CreditCard,
+  Package,
+  Check,
 } from "lucide-react";
 
 import api from "../../api/axios";
@@ -62,6 +65,7 @@ const sections = [
     label: "Deliverables & Policies",
     icon: BriefcaseBusiness,
   },
+  { id: "funding", label: "Funding Method", icon: CreditCard },
 ];
 
 // ---------------------------------------------
@@ -125,6 +129,22 @@ function formatDate(value) {
   return String(value).slice(0, 10);
 }
 
+function formatDisplayDate(value) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value).slice(0, 10);
+  }
+
+  return date.toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 // ---------------------------------------------
 // Reusable Components
 // ---------------------------------------------
@@ -170,18 +190,21 @@ export default function CreateGig() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // If URL contains ?id=7, this page opens in Edit Mode.
   const gigId = searchParams.get("id");
   const isEditMode = Boolean(gigId);
 
   const [form, setForm] = useState(initialForm);
   const [categories, setCategories] = useState([]);
 
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [selectedSubscriptionId, setSelectedSubscriptionId] = useState("");
+
   const [deliverables, setDeliverables] = useState([
     { ...initialDeliverable },
   ]);
 
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
   const [loadingGig, setLoadingGig] = useState(isEditMode);
 
   const [originalStatus, setOriginalStatus] = useState("");
@@ -228,6 +251,45 @@ export default function CreateGig() {
   }, []);
 
   // ---------------------------------------------
+  // Load Brand Subscriptions
+  // ---------------------------------------------
+
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchSubscriptions = async () => {
+      try {
+        setLoadingSubscriptions(true);
+
+        const response = await api.get(
+          "/packages/brand/subscriptions/"
+        );
+
+        const data = getResponseData(response);
+
+        if (!mounted) return;
+
+        setSubscriptions(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (mounted) {
+          setSubscriptions([]);
+          setError(getErrorMessage(err));
+        }
+      } finally {
+        if (mounted) {
+          setLoadingSubscriptions(false);
+        }
+      }
+    };
+
+    fetchSubscriptions();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // ---------------------------------------------
   // Load Existing GIG for Edit Mode
   // ---------------------------------------------
 
@@ -250,7 +312,6 @@ export default function CreateGig() {
           throw new Error("Unable to load GIG information.");
         }
 
-        // Only Draft and Changes Required GIGs can be edited.
         if (!["DRAFT", "CHANGES_REQUIRED"].includes(gig.status)) {
           throw new Error(
             "Only Draft and Changes Required GIGs can be edited."
@@ -306,7 +367,18 @@ export default function CreateGig() {
           cancellation_rules: gig.cancellation_rules ?? "",
         });
 
-        // Load existing deliverables.
+        const existingSubscriptionId =
+          gig.subscription?.id ??
+          gig.subscription_id ??
+          gig.subscription ??
+          "";
+
+        setSelectedSubscriptionId(
+          existingSubscriptionId
+            ? String(existingSubscriptionId)
+            : ""
+        );
+
         const existingDeliverables = gig.deliverables_list;
 
         if (
@@ -342,6 +414,31 @@ export default function CreateGig() {
   }, [gigId, isEditMode, loadingCategories]);
 
   // ---------------------------------------------
+  // Subscription Helpers
+  // ---------------------------------------------
+
+  const getGigRemaining = (subscription) => {
+    const limit = Number(subscription.gig_limit ?? 0);
+    const used = Number(subscription.gigs_used ?? 0);
+
+    return Math.max(0, limit - used);
+  };
+
+  const activeSubscriptions = subscriptions.filter(
+    (subscription) =>
+      subscription.status === "ACTIVE" &&
+      (
+        getGigRemaining(subscription) > 0 ||
+        String(subscription.id) === String(selectedSubscriptionId)
+      )
+  );
+
+  const selectedSubscription = activeSubscriptions.find(
+    (subscription) =>
+      String(subscription.id) === String(selectedSubscriptionId)
+  );
+
+  // ---------------------------------------------
   // Form Field Handlers
   // ---------------------------------------------
 
@@ -350,6 +447,17 @@ export default function CreateGig() {
       ...previous,
       [name]: value,
     }));
+
+    setError("");
+    setSuccess("");
+  };
+
+  const selectFundingMethod = (gigType) => {
+    updateField("gig_type", gigType);
+
+    if (gigType === "INDIVIDUAL") {
+      setSelectedSubscriptionId("");
+    }
 
     setError("");
     setSuccess("");
@@ -489,6 +597,33 @@ export default function CreateGig() {
       }
     }
 
+    // Membership requires an active subscription with available GIG quota.
+    if (form.gig_type === "MEMBERSHIP") {
+      if (!selectedSubscriptionId) {
+        return "Please select an active package for this GIG.";
+      }
+
+      const chosenSubscription = activeSubscriptions.find(
+        (subscription) =>
+          String(subscription.id) === String(selectedSubscriptionId)
+      );
+
+      if (!chosenSubscription) {
+        return "The selected package is not active or has no available GIG quota.";
+      }
+
+      if (
+        getGigRemaining(chosenSubscription) <= 0 &&
+        !(
+          isEditMode &&
+          String(chosenSubscription.id) ===
+            String(selectedSubscriptionId)
+        )
+      ) {
+        return "The selected package has no remaining GIG quota.";
+      }
+    }
+
     return "";
   };
 
@@ -523,9 +658,13 @@ export default function CreateGig() {
 
       currency: form.currency.toUpperCase(),
 
+      subscription:
+        form.gig_type === "MEMBERSHIP"
+          ? Number(selectedSubscriptionId)
+          : null,
+
       deliverables_list: formattedDeliverables,
 
-      // The GIG model also has a text field named deliverables.
       deliverables: formattedDeliverables
         .map(
           (item, index) =>
@@ -621,7 +760,7 @@ export default function CreateGig() {
   };
 
   // ---------------------------------------------
-  // Continue: Payment or Submit for Review
+  // Continue: Manual Payment or Submit for Review
   // ---------------------------------------------
 
   const handleContinue = async () => {
@@ -629,6 +768,11 @@ export default function CreateGig() {
 
     if (validationError) {
       setError(validationError);
+
+      document
+        .getElementById("funding")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+
       return;
     }
 
@@ -639,7 +783,6 @@ export default function CreateGig() {
       setError("");
       setSuccess("");
 
-      // Update existing GIG or create a new one.
       const gig = isEditMode
         ? await updateGig()
         : await createGig();
@@ -649,36 +792,19 @@ export default function CreateGig() {
         : gig.id;
 
       // Individual GIG:
-      // New GIG or existing Draft needs payment.
-      // Changes Required GIG skips payment.
+      // Redirect to Manual Payment page.
+      // PaymentMethod.jsx creates the payment record.
       if (
         form.gig_type === "INDIVIDUAL" &&
         (!isEditMode || originalStatus === "DRAFT")
       ) {
-        const paymentResponse = await api.post(
-          `/payments/gig-funding/${targetGigId}/`
-        );
-
-        const paymentData = getResponseData(
-          paymentResponse
-        );
-
-        const checkoutUrl =
-          paymentData?.checkout_url ||
-          paymentData?.gateway_page_url ||
-          paymentData?.data?.checkout_url;
-
-        if (!checkoutUrl) {
-          throw new Error(
-            "GIG was saved, but the payment checkout URL was not returned. Please check My GIGs and Payment History."
-          );
-        }
-
-        window.location.assign(checkoutUrl);
+        navigate(`/brand/gig-payments/${targetGigId}`);
         return;
       }
 
-      // Membership GIG or Changes Required GIG.
+      // Membership GIG:
+      // Submit directly for admin review using subscription quota.
+      // Changes Required GIGs are also resubmitted for review.
       await api.post(
         `/brand/gigs/${targetGigId}/submit/`
       );
@@ -700,10 +826,7 @@ export default function CreateGig() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="flex items-center gap-3 text-indigo-600">
-          <LoaderCircle
-            className="animate-spin"
-            size={24}
-          />
+          <LoaderCircle className="animate-spin" size={24} />
 
           <span className="font-medium">
             Loading GIG information...
@@ -740,9 +863,7 @@ export default function CreateGig() {
               </div>
 
               <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
-                {isEditMode
-                  ? "Edit GIG"
-                  : "Create a New GIG"}
+                {isEditMode ? "Edit GIG" : "Create a New GIG"}
               </h1>
 
               <p className="mt-2 text-sm text-gray-500">
@@ -754,13 +875,11 @@ export default function CreateGig() {
 
             <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
               <p className="text-xs font-medium text-indigo-500">
-                {isEditMode
-                  ? "GIG Editing"
-                  : "GIG Creation"}
+                {isEditMode ? "GIG Editing" : "GIG Creation"}
               </p>
 
               <p className="mt-1 text-sm font-bold text-indigo-700">
-                6 Sections
+                7 Sections
               </p>
             </div>
           </div>
@@ -854,31 +973,10 @@ export default function CreateGig() {
                   </option>
 
                   {categories.map((category) => (
-                    <option
-                      key={category.id}
-                      value={category.id}
-                    >
+                    <option key={category.id} value={category.id}>
                       {category.name}
                     </option>
                   ))}
-                </select>
-              </Field>
-
-              <Field label="GIG Type" required>
-                <select
-                  className={inputClass}
-                  value={form.gig_type}
-                  onChange={(e) =>
-                    updateField("gig_type", e.target.value)
-                  }
-                >
-                  <option value="INDIVIDUAL">
-                    Individual GIG
-                  </option>
-
-                  <option value="MEMBERSHIP">
-                    Membership GIG
-                  </option>
                 </select>
               </Field>
 
@@ -1002,10 +1100,7 @@ export default function CreateGig() {
                   className={inputClass}
                   value={form.required_students}
                   onChange={(e) =>
-                    updateField(
-                      "required_students",
-                      e.target.value
-                    )
+                    updateField("required_students", e.target.value)
                   }
                 />
               </Field>
@@ -1021,10 +1116,7 @@ export default function CreateGig() {
                   placeholder="e.g. 50"
                   value={form.applicant_limit}
                   onChange={(e) =>
-                    updateField(
-                      "applicant_limit",
-                      e.target.value
-                    )
+                    updateField("applicant_limit", e.target.value)
                   }
                 />
               </Field>
@@ -1043,7 +1135,7 @@ export default function CreateGig() {
             <SectionHeading
               icon={CircleDollarSign}
               title="4. Compensation & Payment"
-              description="Set the compensation amount and explain the payment terms."
+              description="Set the compensation amount and explain the payment terms for students."
             />
 
             <div className="grid gap-5 md:grid-cols-2">
@@ -1053,26 +1145,15 @@ export default function CreateGig() {
                   className={inputClass}
                   value={form.compensation_type}
                   onChange={(e) =>
-                    updateField(
-                      "compensation_type",
-                      e.target.value
-                    )
+                    updateField("compensation_type", e.target.value)
                   }
                 >
-                  <option value="PER_STUDENT">
-                    Per Student
-                  </option>
-
-                  <option value="TOTAL_BUDGET">
-                    Total Budget
-                  </option>
+                  <option value="PER_STUDENT">Per Student</option>
+                  <option value="TOTAL_BUDGET">Total Budget</option>
                 </select>
               </Field>
 
-              <Field
-                label="Compensation Amount (BDT)"
-                required
-              >
+              <Field label="Compensation Amount (BDT)" required>
                 <input
                   type="number"
                   min="0.01"
@@ -1081,10 +1162,7 @@ export default function CreateGig() {
                   placeholder="e.g. 5000"
                   value={form.compensation_amount}
                   onChange={(e) =>
-                    updateField(
-                      "compensation_amount",
-                      e.target.value
-                    )
+                    updateField("compensation_amount", e.target.value)
                   }
                 />
               </Field>
@@ -1097,9 +1175,7 @@ export default function CreateGig() {
                     updateField("currency", e.target.value)
                   }
                 >
-                  <option value="BDT">
-                    BDT (Bangladeshi Taka)
-                  </option>
+                  <option value="BDT">BDT (Bangladeshi Taka)</option>
                 </select>
               </Field>
 
@@ -1111,10 +1187,7 @@ export default function CreateGig() {
                     placeholder="Explain when and how students will receive payment..."
                     value={form.payment_terms}
                     onChange={(e) =>
-                      updateField(
-                        "payment_terms",
-                        e.target.value
-                      )
+                      updateField("payment_terms", e.target.value)
                     }
                   />
                 </Field>
@@ -1134,8 +1207,7 @@ export default function CreateGig() {
               </p>
 
               <p className="mt-2 text-xs text-indigo-700">
-                Platform commission and student net earning are calculated by
-                the backend.
+                Platform commission and student net earning are calculated by the backend.
               </p>
             </div>
           </section>
@@ -1162,10 +1234,7 @@ export default function CreateGig() {
                   className={inputClass}
                   value={form.application_deadline}
                   onChange={(e) =>
-                    updateField(
-                      "application_deadline",
-                      e.target.value
-                    )
+                    updateField("application_deadline", e.target.value)
                   }
                 />
               </Field>
@@ -1176,10 +1245,7 @@ export default function CreateGig() {
                   className={inputClass}
                   value={form.work_start_date}
                   onChange={(e) =>
-                    updateField(
-                      "work_start_date",
-                      e.target.value
-                    )
+                    updateField("work_start_date", e.target.value)
                   }
                 />
               </Field>
@@ -1190,10 +1256,7 @@ export default function CreateGig() {
                   className={inputClass}
                   value={form.submission_deadline}
                   onChange={(e) =>
-                    updateField(
-                      "submission_deadline",
-                      e.target.value
-                    )
+                    updateField("submission_deadline", e.target.value)
                   }
                 />
               </Field>
@@ -1241,20 +1304,13 @@ export default function CreateGig() {
                   <div className="grid gap-4 md:grid-cols-3">
 
                     <div className="md:col-span-2">
-                      <Field
-                        label="Deliverable Title"
-                        required
-                      >
+                      <Field label="Deliverable Title" required>
                         <input
                           className={inputClass}
                           placeholder="e.g. Campaign Report"
                           value={item.title}
                           onChange={(e) =>
-                            updateDeliverable(
-                              index,
-                              "title",
-                              e.target.value
-                            )
+                            updateDeliverable(index, "title", e.target.value)
                           }
                         />
                       </Field>
@@ -1267,11 +1323,7 @@ export default function CreateGig() {
                         className={inputClass}
                         value={item.quantity}
                         onChange={(e) =>
-                          updateDeliverable(
-                            index,
-                            "quantity",
-                            e.target.value
-                          )
+                          updateDeliverable(index, "quantity", e.target.value)
                         }
                       />
                     </Field>
@@ -1318,10 +1370,7 @@ export default function CreateGig() {
                   placeholder="Explain how many revisions are allowed and how revision requests work..."
                   value={form.revision_policy}
                   onChange={(e) =>
-                    updateField(
-                      "revision_policy",
-                      e.target.value
-                    )
+                    updateField("revision_policy", e.target.value)
                   }
                 />
               </Field>
@@ -1333,15 +1382,340 @@ export default function CreateGig() {
                   placeholder="Explain the cancellation conditions for this GIG..."
                   value={form.cancellation_rules}
                   onChange={(e) =>
-                    updateField(
-                      "cancellation_rules",
-                      e.target.value
-                    )
+                    updateField("cancellation_rules", e.target.value)
                   }
                 />
               </Field>
 
             </div>
+          </section>
+
+          {/* ===================================== */}
+          {/* 7. FUNDING METHOD */}
+          {/* ===================================== */}
+
+          <section
+            id="funding"
+            className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-7"
+          >
+            <SectionHeading
+              icon={CreditCard}
+              title="7. Choose Your Funding Method"
+              description="Choose how you want to fund this GIG on ReachKet."
+            />
+
+            <div className="grid gap-4 md:grid-cols-2">
+
+              {/* One-time GIG */}
+              <button
+                type="button"
+                onClick={() => selectFundingMethod("INDIVIDUAL")}
+                className={`relative rounded-2xl border-2 p-5 text-left transition ${
+                  form.gig_type === "INDIVIDUAL"
+                    ? "border-indigo-600 bg-indigo-50"
+                    : "border-gray-200 bg-white hover:border-indigo-300"
+                }`}
+              >
+                {form.gig_type === "INDIVIDUAL" && (
+                  <span className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white">
+                    <Check size={15} />
+                  </span>
+                )}
+
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                  <CreditCard size={24} />
+                </div>
+
+                <h3 className="text-base font-bold text-gray-900">
+                  Pay per GIG
+                </h3>
+
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  Pay separately for this GIG. You do not need an active membership package.
+                </p>
+
+                <div className="mt-4 space-y-2 text-xs text-gray-600">
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    One-time GIG funding
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    No package subscription required
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    No membership GIG quota used
+                  </p>
+                </div>
+
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <span className="text-sm font-bold text-indigo-700">
+                    One-time payment
+                  </span>
+                </div>
+              </button>
+
+              {/* Membership GIG */}
+              <button
+                type="button"
+                onClick={() => selectFundingMethod("MEMBERSHIP")}
+                className={`relative rounded-2xl border-2 p-5 text-left transition ${
+                  form.gig_type === "MEMBERSHIP"
+                    ? "border-indigo-600 bg-indigo-50"
+                    : "border-gray-200 bg-white hover:border-indigo-300"
+                }`}
+              >
+                {form.gig_type === "MEMBERSHIP" && (
+                  <span className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white">
+                    <Check size={15} />
+                  </span>
+                )}
+
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
+                  <Package size={24} />
+                </div>
+
+                <h3 className="text-base font-bold text-gray-900">
+                  Use a Package
+                </h3>
+
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  Use an active ReachKet subscription and its available GIG quota.
+                </p>
+
+                <div className="mt-4 space-y-2 text-xs text-gray-600">
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    Use an existing active package
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    No separate GIG funding payment
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-green-600" />
+                    Uses the selected package quota
+                  </p>
+                </div>
+
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <span className="text-sm font-bold text-purple-700">
+                    Use subscription quota
+                  </span>
+                </div>
+              </button>
+
+            </div>
+
+            {/* Individual Information */}
+            {form.gig_type === "INDIVIDUAL" && (
+              <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+                <div className="flex items-start gap-3">
+                  <CreditCard
+                    size={20}
+                    className="mt-0.5 text-indigo-600"
+                  />
+
+                  <div>
+                    <h4 className="text-sm font-bold text-indigo-900">
+                      One-time GIG funding
+                    </h4>
+
+                    <p className="mt-1 text-xs leading-5 text-indigo-800">
+                      After creating this GIG, you will be redirected to the manual payment page. Submit your transaction details and payment proof for admin verification.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Membership Subscription Selection */}
+            {form.gig_type === "MEMBERSHIP" && (
+              <div className="mt-5 rounded-xl border border-purple-100 bg-purple-50 p-5">
+                <div className="mb-4">
+                  <h3 className="text-sm font-bold text-purple-900">
+                    Select an Active Package
+                  </h3>
+
+                  <p className="mt-1 text-xs leading-5 text-purple-800">
+                    Choose which subscription will be used for this GIG. Only the selected package's quota will be consumed.
+                  </p>
+                </div>
+
+                {loadingSubscriptions ? (
+                  <div className="flex items-center gap-2 rounded-xl bg-white p-4 text-sm text-gray-600">
+                    <LoaderCircle
+                      size={18}
+                      className="animate-spin text-purple-600"
+                    />
+                    Loading your subscriptions...
+                  </div>
+                ) : activeSubscriptions.length > 0 ? (
+                  <div className="space-y-3">
+                    {activeSubscriptions.map((subscription) => {
+                      const remaining = getGigRemaining(subscription);
+
+                      const isSelected =
+                        String(selectedSubscriptionId) ===
+                        String(subscription.id);
+
+                      return (
+                        <button
+                          type="button"
+                          key={subscription.id}
+                          onClick={() => {
+                            setSelectedSubscriptionId(
+                              String(subscription.id)
+                            );
+                            setError("");
+                          }}
+                          className={`w-full rounded-xl border-2 bg-white p-4 text-left transition ${
+                            isSelected
+                              ? "border-purple-600 ring-2 ring-purple-100"
+                              : "border-gray-200 hover:border-purple-300"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="font-bold text-gray-900">
+                                  {subscription.package_name ||
+                                    `Package #${subscription.package}`}
+                                </h4>
+
+                                <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-700">
+                                  ACTIVE
+                                </span>
+                              </div>
+
+                              <p className="mt-1 text-xs text-gray-500">
+                                Valid until{" "}
+                                {formatDisplayDate(subscription.end_at)}
+                              </p>
+                            </div>
+
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                isSelected
+                                  ? "bg-purple-600 text-white"
+                                  : "border border-gray-300 text-transparent"
+                              }`}
+                            >
+                              <Check size={15} />
+                            </span>
+                          </div>
+
+                          <div className="mt-4 grid grid-cols-3 gap-2">
+                            <div className="rounded-lg bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-500">
+                                GIGs left
+                              </p>
+                              <p className="mt-1 text-lg font-bold text-gray-900">
+                                {remaining}
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-500">
+                                Applicants
+                              </p>
+                              <p className="mt-1 text-lg font-bold text-gray-900">
+                                {Math.max(
+                                  0,
+                                  Number(subscription.applicant_limit ?? 0) -
+                                    Number(subscription.applicants_used ?? 0)
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-500">
+                                Student selections
+                              </p>
+                              <p className="mt-1 text-lg font-bold text-gray-900">
+                                {Math.max(
+                                  0,
+                                  Number(
+                                    subscription.student_selection_limit ?? 0
+                                  ) -
+                                    Number(
+                                      subscription.students_selected ?? 0
+                                    )
+                                )}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
+                            <span>
+                              {Number(subscription.gigs_used ?? 0)} of{" "}
+                              {Number(subscription.gig_limit ?? 0)} GIGs used
+                            </span>
+
+                            {subscription.end_at && (
+                              <span>
+                                Expires:{" "}
+                                {formatDisplayDate(subscription.end_at)}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-purple-200 bg-white p-5 text-center">
+                    <Package
+                      size={30}
+                      className="mx-auto text-purple-400"
+                    />
+
+                    <h4 className="mt-3 text-sm font-bold text-gray-900">
+                      No Available Package
+                    </h4>
+
+                    <p className="mt-1 text-xs leading-5 text-gray-500">
+                      You do not have an active subscription with available GIG quota. Purchase a package to use the Membership option.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate("/packages")}
+                      className="mt-4 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-700"
+                    >
+                      Browse Packages
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
+
+                {selectedSubscription && (
+                  <div className="mt-4 rounded-lg border border-purple-200 bg-white p-3">
+                    <p className="text-xs font-semibold text-purple-800">
+                      Selected package
+                    </p>
+
+                    <p className="mt-1 text-sm font-bold text-gray-900">
+                      {selectedSubscription.package_name ||
+                        `Package #${selectedSubscription.package}`}
+                    </p>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      {getGigRemaining(selectedSubscription)} GIG quota remaining.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!loadingSubscriptions &&
+              form.gig_type === "MEMBERSHIP" &&
+              subscriptions.length === 0 && (
+                <p className="mt-3 text-xs text-gray-500">
+                  Subscription information could not be loaded. Please refresh the page and try again.
+                </p>
+              )}
           </section>
 
         </div>
@@ -1361,61 +1735,64 @@ export default function CreateGig() {
               </h3>
 
               <p className="mt-1 text-xs leading-5 text-gray-500">
-                Review your information before continuing.
-                Required fields must be completed.
+                Review your information before continuing. Required fields must be completed.
+              </p>
+
+              <p className="mt-2 text-xs font-semibold text-indigo-600">
+                Funding:{" "}
+                {form.gig_type === "INDIVIDUAL"
+                  ? "Pay per GIG"
+                  : selectedSubscription
+                    ? `Package: ${
+                        selectedSubscription.package_name ||
+                        `#${selectedSubscription.package}`
+                      }`
+                    : "Package not selected"}
               </p>
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
 
-              {/* Save Draft / Save Changes */}
               <button
                 type="button"
                 disabled={
                   saving ||
                   loadingCategories ||
-                  loadingGig
+                  loadingGig ||
+                  (form.gig_type === "MEMBERSHIP" &&
+                    loadingSubscriptions)
                 }
                 onClick={handleSaveDraft}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving && action === "draft" && (
-                  <LoaderCircle
-                    className="animate-spin"
-                    size={17}
-                  />
+                  <LoaderCircle className="animate-spin" size={17} />
                 )}
 
-                {isEditMode
-                  ? "Save Changes"
-                  : "Save as Draft"}
+                {isEditMode ? "Save Changes" : "Save as Draft"}
               </button>
 
-              {/* Continue */}
               <button
                 type="button"
                 disabled={
                   saving ||
                   loadingCategories ||
-                  loadingGig
+                  loadingGig ||
+                  (form.gig_type === "MEMBERSHIP" &&
+                    loadingSubscriptions)
                 }
                 onClick={handleContinue}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving && action === "continue" ? (
-                  <LoaderCircle
-                    className="animate-spin"
-                    size={17}
-                  />
+                  <LoaderCircle className="animate-spin" size={17} />
                 ) : (
                   <ArrowRight size={17} />
                 )}
 
-                {isEditMode
-                  ? "Update & Continue"
-                  : form.gig_type === "INDIVIDUAL"
-                    ? "Continue to Payment"
-                    : "Submit for Review"}
+                {form.gig_type === "INDIVIDUAL"
+                  ? "Continue to Payment"
+                  : "Submit for Review"}
               </button>
 
             </div>

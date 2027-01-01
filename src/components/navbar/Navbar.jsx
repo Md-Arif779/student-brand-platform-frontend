@@ -122,7 +122,7 @@ function Navbar() {
           className="group flex shrink-0 items-center"
         >
           <img
-            src="/images/ReachKet_final_logo3.png"
+            src="/images/reachket_test.png"
             alt="ReachKet"
             className="h-12 w-auto object-contain transition duration-300 group-hover:scale-[1.03]"
           />
@@ -156,11 +156,11 @@ function Navbar() {
               </NavLink>
 
               <NavLink
-                to="/gigs"
-                className={navLinkClass}
-              >
-                How It Works
-              </NavLink>
+  to="/how-it-works"
+  className={navLinkClass}
+>
+  How It Works
+</NavLink>
             </>
           ) : (
             roleLinks.map((item) => (
@@ -310,15 +310,14 @@ function Navbar() {
                   Brands
                 </NavLink>
 
-                {/* Explore GIGs */}
-                <NavLink
-                  to="/gigs"
-                  onClick={closeMenu}
-                  className={navLinkClass}
-                >
-                  <BriefcaseBusiness size={17} />
-                  Explore GIGs
-                </NavLink>
+                \<NavLink
+  to="/how-it-works"
+  onClick={closeMenu}
+  className={navLinkClass}
+>
+  <BookOpen size={17} />
+  How It Works
+</NavLink>
               </>
             ) : (
               <>

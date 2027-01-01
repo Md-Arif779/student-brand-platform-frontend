@@ -19,6 +19,16 @@ export default function Login() {
   const pageMessage = location.state?.message || "";
   const registeredEmail = location.state?.registeredEmail || "";
 
+  // Preserve the page the user came from, if it is a safe local path.
+  const from = location.state?.from;
+
+  const safeFrom =
+    typeof from === "string" &&
+    from.startsWith("/") &&
+    !from.startsWith("//")
+      ? from
+      : null;
+
   const {
     register,
     handleSubmit,
@@ -70,17 +80,22 @@ export default function Login() {
         .trim()
         .toUpperCase();
 
-      // Brand login: check whether company profile exists.
+      // Brand login.
       if (role === "BRAND") {
         try {
           await api.get("/brand/profile/");
 
-          // Existing company profile.
-          navigate("/brand/dashboard", { replace: true });
+          // Return to the requested page if available.
+          // Otherwise, go to the Brand Dashboard.
+          navigate(safeFrom || "/brand/dashboard", {
+            replace: true,
+          });
         } catch (profileError) {
           if (profileError.response?.status === 404) {
             // New brand without company profile.
-            navigate("/brand/profile", { replace: true });
+            navigate("/brand/profile", {
+              replace: true,
+            });
           } else {
             // Do not treat server/network errors as missing profiles.
             setServerError(
@@ -89,9 +104,13 @@ export default function Login() {
           }
         }
       } else if (role === "STUDENT") {
-        navigate("/student/dashboard", { replace: true });
+        navigate("/student/dashboard", {
+          replace: true,
+        });
       } else if (role === "ADMIN" || role === "SUPERUSER") {
-        navigate("/admin/dashboard", { replace: true });
+        navigate("/admin/dashboard", {
+          replace: true,
+        });
       } else {
         setServerError(
           "Login succeeded, but your account role could not be identified. Please contact support."

@@ -1,26 +1,29 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BriefcaseBusiness,
+  Building2,
+  CheckCircle2,
+  ClipboardList,
+  CreditCard,
+  Edit3,
+  Globe,
+  GraduationCap,
+  Image as ImageIcon,
+  LayoutDashboard,
+  MapPin,
+  Package,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Wallet,
+} from "lucide-react";
 import api from "../../api/axios";
-
-const getMediaUrl = (url) => {
-  if (!url || typeof url !== "string") return "";
-
-  const trimmedUrl = url.trim();
-
-  if (!trimmedUrl) return "";
-
-  if (/^https?:\/\//i.test(trimmedUrl)) {
-    return trimmedUrl;
-  }
-
-  const origin = (api.defaults.baseURL || "").replace(
-    /\/api\/v1\/?$/,
-    ""
-  );
-
-  return `${origin}/${trimmedUrl.replace(/^\/+/, "")}`;
-};
 
 const profileFields = [
   "company_name",
@@ -37,120 +40,95 @@ const profileFields = [
   "city",
 ];
 
-function Icon({ name, className = "h-6 w-6" }) {
-  const paths = {
-    briefcase: (
-      <>
-        <rect x="3" y="7" width="18" height="14" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
-      </>
-    ),
-    users: (
-      <>
-        <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-        <circle cx="10" cy="7" r="4" />
-        <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-      </>
-    ),
-    credit: (
-      <>
-        <rect x="2" y="5" width="20" height="14" rx="2" />
-        <path d="M2 10h20M7 15h3" />
-      </>
-    ),
-    building: (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M9 21V9h6v12M3 9h18M7 6h.01M17 6h.01" />
-      </>
-    ),
-    plus: (
-      <>
-        <path d="M12 5v14M5 12h14" />
-      </>
-    ),
-    chart: (
-      <>
-        <path d="M3 3v18h18M8 15l4-4 4 3 5-7" />
-      </>
-    ),
-    arrow: (
-      <>
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </>
-    ),
-    package: (
-      <>
-        <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-        <path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" />
-      </>
-    ),
-    check: (
-      <>
-        <path d="m5 12 4 4L19 6" />
-      </>
-    ),
-    globe: (
-      <>
-        <circle cx="12" cy="12" r="10" />
-        <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
-      </>
-    ),
-    edit: (
-      <>
-        <path d="m16 4 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15v5Z" />
-      </>
-    ),
+const getMediaUrl = (url) => {
+  if (!url || typeof url !== "string") return "";
+
+  const value = url.trim();
+  if (!value) return "";
+
+  if (/^https?:\/\//i.test(value)) return value;
+
+  const origin = (api.defaults.baseURL || "").replace(
+    /\/api\/v1\/?$/,
+    ""
+  );
+
+  return `${origin}/${value.replace(/^\/+/, "")}`;
+};
+
+function StatCard({ title, description, icon: Icon, to, theme }) {
+  const themes = {
+    blue: "bg-blue-50 text-blue-700 group-hover:bg-blue-600",
+    violet: "bg-violet-50 text-violet-700 group-hover:bg-violet-600",
+    amber: "bg-amber-50 text-amber-700 group-hover:bg-amber-500",
+    emerald: "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600",
   };
 
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
+    <Link
+      to={to}
+      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
     >
-      {paths[name] || paths.building}
-    </svg>
+      <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-slate-50 transition group-hover:scale-150 group-hover:bg-blue-50" />
+
+      <div className="relative flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-bold text-slate-900">{title}</h3>
+          <p className="mt-2 max-w-[190px] text-sm leading-6 text-slate-500">
+            {description}
+          </p>
+        </div>
+
+        <div
+          className={`rounded-xl p-3 transition duration-300 group-hover:text-white ${
+            themes[theme]
+          }`}
+        >
+          <Icon size={23} />
+        </div>
+      </div>
+
+      <div className="relative mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
+        <span className="text-xs font-bold text-blue-700">
+          Open Workspace
+        </span>
+        <ArrowUpRight
+          size={17}
+          className="text-slate-400 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-blue-700"
+        />
+      </div>
+    </Link>
   );
 }
 
-const quickLinks = [
-  {
-    title: "Create New GIG",
-    description: "Launch a new opportunity and connect with talented students.",
-    link: "/brand/gigs/create",
-    icon: "plus",
-    color: "bg-blue-50 text-blue-700",
-  },
-  {
-    title: "My GIGs",
-    description: "Manage your campaigns and student opportunities.",
-    link: "/brand/gigs",
-    icon: "briefcase",
-    color: "bg-indigo-50 text-indigo-700",
-  },
-  {
-    title: "Applications",
-    description: "Review applications and discover student talent.",
-    link: "/brand/applications",
-    icon: "users",
-    color: "bg-violet-50 text-violet-700",
-  },
-  {
-    title: "Packages",
-    description: "Explore membership packages for your business.",
-    link: "/brand/subscription",
-    icon: "package",
-    color: "bg-amber-50 text-amber-700",
-  },
-];
+function QuickLink({ title, description, to, icon: Icon, color }) {
+  return (
+    <Link
+      to={to}
+      className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:bg-blue-50/40 hover:shadow-md"
+    >
+      <div className={`rounded-xl p-3 ${color}`}>
+        <Icon size={22} />
+      </div>
 
-export default function BrandDashboard() {
+      <div className="min-w-0 flex-1">
+        <h3 className="font-bold text-slate-800 transition group-hover:text-blue-700">
+          {title}
+        </h3>
+        <p className="mt-1 text-xs leading-5 text-slate-500">
+          {description}
+        </p>
+      </div>
+
+      <ArrowRight
+        size={18}
+        className="shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-700"
+      />
+    </Link>
+  );
+}
+
+function BrandDashboard() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -159,46 +137,41 @@ export default function BrandDashboard() {
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    let active = true;
+  const fetchProfile = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    async function loadDashboard() {
-      try {
-        const response = await api.get("/brand/profile/");
+      const response = await api.get("/brand/profile/");
+      const data = response.data?.data || response.data;
 
-        if (!active) return;
-
-        if (!response.data) {
-          navigate("/brand/profile", { replace: true });
-          return;
-        }
-
-        setProfile(response.data);
-        setLogoError(false);
-        setCoverError(false);
-      } catch (err) {
-        if (!active) return;
-
-        if (err.response?.status === 404) {
-          navigate("/brand/profile", { replace: true });
-          return;
-        }
-
-        setError(
-          err.response?.data?.detail ||
-            "Unable to load your dashboard."
-        );
-      } finally {
-        if (active) setLoading(false);
+      if (!data || typeof data !== "object") {
+        navigate("/brand/profile", { replace: true });
+        return;
       }
+
+      setProfile(data);
+      setLogoError(false);
+      setCoverError(false);
+    } catch (err) {
+      if (err.response?.status === 404) {
+        navigate("/brand/profile", { replace: true });
+        return;
+      }
+
+      setError(
+        err.response?.data?.detail ||
+          err.response?.data?.message ||
+          "Unable to load your company profile."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    loadDashboard();
-
-    return () => {
-      active = false;
-    };
   }, [navigate]);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
 
   const completion = useMemo(() => {
     if (!profile) return 0;
@@ -213,151 +186,185 @@ export default function BrandDashboard() {
       );
     }).length;
 
-    return Math.round(
-      (completed / profileFields.length) * 100
-    );
+    return Math.round((completed / profileFields.length) * 100);
   }, [profile]);
 
-  if (loading) {
+  if (loading && !profile) {
     return (
-      <div className="flex min-h-[65vh] items-center justify-center bg-slate-50">
+      <div className="flex min-h-[65vh] items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
-          <p className="mt-4 text-sm font-medium text-slate-500">
-            Preparing your workspace...
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
+            <RefreshCw className="animate-spin text-blue-600" size={27} />
+          </div>
+          <p className="mt-4 text-sm font-semibold text-slate-600">
+            Preparing your brand workspace...
           </p>
         </div>
       </div>
     );
   }
 
-  if (error || !profile) {
+  if (error && !profile) {
     return (
-      <div className="m-6 rounded-2xl border border-red-200 bg-red-50 p-6">
-        <p className="font-semibold text-red-700">
-          {error || "Unable to load brand profile."}
-        </p>
+      <div className="m-4 rounded-2xl border border-red-200 bg-red-50 p-6 sm:m-6">
+        <h2 className="font-bold text-red-800">
+          Unable to load dashboard
+        </h2>
+        <p className="mt-2 text-sm text-red-600">{error}</p>
 
         <button
-          onClick={() => window.location.reload()}
-          className="mt-4 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
+          onClick={fetchProfile}
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700"
         >
+          <RefreshCw size={16} />
           Try Again
         </button>
       </div>
     );
   }
 
+  if (!profile) return null;
+
   const logo = getMediaUrl(profile.logo);
   const cover = getMediaUrl(profile.cover_image);
 
-  const showCover = cover && !coverError;
   const showLogo = logo && !logoError;
+  const showCover = cover && !coverError;
 
-  const stats = [
+  const companyName = profile.company_name || "Your Company";
+  const location =
+    [profile.city, profile.country].filter(Boolean).join(", ") ||
+    "Location not provided";
+
+  const quickLinks = [
     {
-      title: "Active GIGs",
-      value: "—",
-      icon: "briefcase",
-      note: "Your active opportunities",
-      color: "text-blue-700",
-      bg: "bg-blue-50",
+      title: "Create New GIG",
+      description: "Launch a new student opportunity for your brand.",
+      to: "/brand/gigs/create",
+      icon: Plus,
+      color: "bg-blue-50 text-blue-700",
     },
     {
-      title: "Applications",
-      value: "—",
-      icon: "users",
-      note: "Student applications",
-      color: "text-violet-700",
-      bg: "bg-violet-50",
+      title: "Manage My GIGs",
+      description: "View and manage your published and draft GIGs.",
+      to: "/brand/gigs",
+      icon: BriefcaseBusiness,
+      color: "bg-violet-50 text-violet-700",
     },
     {
-      title: "Subscription",
-      value: "—",
-      icon: "credit",
-      note: "Membership overview",
-      color: "text-amber-700",
-      bg: "bg-amber-50",
+      title: "Student Applications",
+      description: "Review applications and discover student talent.",
+      to: "/brand/applications",
+      icon: Users,
+      color: "bg-emerald-50 text-emerald-700",
     },
     {
-      title: "Profile Completion",
-      value: `${completion}%`,
-      icon: "building",
-      note: "Company profile progress",
-      color: "text-emerald-700",
-      bg: "bg-emerald-50",
+      title: "Membership Packages",
+      description: "Explore plans and membership benefits.",
+      to: "/brand/subscription",
+      icon: Package,
+      color: "bg-amber-50 text-amber-700",
     },
   ];
 
   return (
-    <main className="min-h-screen bg-[#F5F7FB]">
-      <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#F5F7FC]">
+      <div className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-6 lg:px-8">
 
-        {/* Page Heading */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        {/* Header */}
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
-              Brand Management
-            </p>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+              <LayoutDashboard size={15} />
+              Brand Workspace
+            </div>
 
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Dashboard
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Manage your company and grow your student network.
+              Manage your company, opportunities and student connections.
             </p>
           </div>
 
-          <Link
-            to="/brand/profile"
-            className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 sm:self-auto"
-          >
-            <Icon name="edit" className="h-4 w-4" />
-            Edit Company Profile
-          </Link>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={fetchProfile}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
 
-        {/* Hero Banner */}
+            <Link
+              to="/brand/profile"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800"
+            >
+              <Edit3 size={16} />
+              Edit Profile
+            </Link>
+          </div>
+        </header>
+
+        {error && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {error}
+          </div>
+        )}
+
+        {/* Hero */}
         <section
-          className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#10264B] via-[#17447B] to-[#315FC0] shadow-xl"
+          className="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#10264B] via-[#17447B] to-[#315FC0] shadow-xl"
           style={
-            showCover
+            showCover && !coverError
               ? {
-                  backgroundImage: `linear-gradient(90deg, rgba(9,25,54,.94), rgba(20,55,105,.76), rgba(37,78,145,.55)), url("${cover}")`,
+                  backgroundImage: `linear-gradient(90deg, rgba(9,25,54,.96), rgba(20,55,105,.80), rgba(37,78,145,.62)), url("${cover}")`,
                   backgroundSize: "cover",
                   backgroundPosition: "center",
-                  backgroundRepeat: "no-repeat",
                 }
               : undefined
           }
         >
-          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full border-[45px] border-white/[0.06]" />
-          <div className="pointer-events-none absolute -bottom-36 right-1/3 h-72 w-72 rounded-full bg-blue-300/10 blur-3xl" />
+          {showCover && (
+            <img
+              src={cover}
+              alt=""
+              onError={() => setCoverError(true)}
+              className="absolute inset-0 -z-10 h-full w-full object-cover"
+            />
+          )}
 
-          <div className="relative grid items-center gap-8 px-6 py-9 sm:px-10 sm:py-12 lg:grid-cols-[1.15fr_.85fr] lg:px-12">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full border-[45px] border-white/[0.06]" />
+          <div className="pointer-events-none absolute -bottom-32 right-1/3 h-64 w-64 rounded-full bg-blue-300/10 blur-3xl" />
+
+          <div className="relative grid items-center gap-8 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[1.2fr_.8fr] lg:px-12">
             <div>
               <div className="flex items-center gap-4">
                 {showLogo ? (
                   <img
                     src={logo}
-                    alt={`${profile.company_name} logo`}
+                    alt={`${companyName} logo`}
                     onError={() => setLogoError(true)}
-                    className="h-16 w-16 rounded-2xl border border-white/30 bg-white object-contain p-1.5 shadow-xl sm:h-[72px] sm:w-[72px]"
+                    className="h-[68px] w-[68px] rounded-2xl border border-white/30 bg-white object-contain p-1.5 shadow-xl sm:h-20 sm:w-20"
                   />
                 ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/15 sm:h-[72px] sm:w-[72px]">
-                    <Icon name="building" className="h-8 w-8 text-white" />
+                  <div className="flex h-[68px] w-[68px] items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white sm:h-20 sm:w-20">
+                    <Building2 size={34} />
                   </div>
                 )}
 
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 sm:text-xs">
                     Official Brand Workspace
                   </p>
 
-                  <h2 className="mt-1 truncate text-lg font-extrabold text-white sm:text-xl">
-                    {profile.company_name}
+                  <h2 className="mt-1 truncate text-xl font-extrabold text-white sm:text-2xl">
+                    {companyName}
                   </h2>
 
                   <p className="mt-1 text-xs text-blue-200">
@@ -366,16 +373,16 @@ export default function BrandDashboard() {
                 </div>
               </div>
 
-              <h2 className="mt-8 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[42px]">
+              <h2 className="mt-8 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
                 Welcome back!
                 <span className="mt-1 block text-blue-200">
                   Let's grow together.
                 </span>
               </h2>
 
-              <p className="mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
-                Build meaningful connections, discover talented students
-                and grow your brand through exciting opportunities.
+              <p className="mt-4 max-w-xl text-sm leading-7 text-blue-100">
+                Connect with talented students, create meaningful
+                opportunities and build your brand with ReachKet.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -383,93 +390,118 @@ export default function BrandDashboard() {
                   to="/brand/gigs/create"
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
                 >
-                  <Icon name="plus" className="h-4 w-4" />
+                  <Plus size={17} />
                   Create a GIG
                 </Link>
 
                 <Link
-                  to="/brand/profile"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+                  to="/brand/gigs"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
                 >
-                  View Company Profile
-                  <Icon name="arrow" className="h-4 w-4" />
+                  Explore My GIGs
+                  <ArrowRight size={17} />
                 </Link>
               </div>
             </div>
 
-            {/* Dashboard Illustration */}
-            <div className="hidden items-center justify-center lg:flex">
-              <svg
-                viewBox="0 0 400 280"
-                className="w-full max-w-sm drop-shadow-xl"
-                fill="none"
-              >
-                <circle cx="205" cy="137" r="112" fill="#FFFFFF" fillOpacity=".07" />
-                <circle cx="205" cy="137" r="82" stroke="#FFFFFF" strokeOpacity=".18" strokeDasharray="5 7" />
-                <rect x="90" y="60" width="220" height="155" rx="16" fill="#FFFFFF" fillOpacity=".13" stroke="#FFFFFF" strokeOpacity=".5" />
-                <rect x="108" y="80" width="184" height="112" rx="9" fill="#F8FAFC" />
-                <rect x="122" y="94" width="65" height="8" rx="4" fill="#CBD5E1" />
-                <rect x="122" y="110" width="145" height="5" rx="2.5" fill="#E2E8F0" />
-                <rect x="122" y="135" width="28" height="42" rx="5" fill="#93C5FD" />
-                <rect x="158" y="122" width="28" height="55" rx="5" fill="#60A5FA" />
-                <rect x="194" y="108" width="28" height="69" rx="5" fill="#3B82F6" />
-                <rect x="230" y="96" width="28" height="81" rx="5" fill="#2563EB" />
-                <path d="M75 219H325L302 236H98L75 219Z" fill="#DBEAFE" />
-                <rect x="164" y="225" width="72" height="5" rx="2.5" fill="#93C5FD" />
-                <circle cx="305" cy="68" r="24" fill="#FBBF24" />
-                <path d="m296 68 6 6 12-13" stroke="#713F12" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="87" cy="133" r="17" fill="#A78BFA" />
-                <path d="M81 133h12M87 127v12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-                <circle cx="315" cy="190" r="13" fill="#34D399" />
-                <path d="m309 190 4 4 8-9" stroke="#064E3B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+            {/* Hero Side Card */}
+            <div className="hidden lg:block">
+              <div className="rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-xl bg-white/15 p-3 text-white">
+                    <Sparkles size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-white">
+                      Your Brand Journey
+                    </p>
+                    <p className="mt-1 text-xs text-blue-100">
+                      Build your presence on ReachKet
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-7">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-blue-100">
+                      Profile Completion
+                    </span>
+                    <span className="font-extrabold text-white">
+                      {completion}%
+                    </span>
+                  </div>
+
+                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-lime-300 to-emerald-300 transition-all duration-700"
+                      style={{ width: `${completion}%` }}
+                    />
+                  </div>
+
+                  <p className="mt-3 text-xs leading-5 text-blue-100">
+                    Complete your company information to build trust with
+                    students and strengthen your brand identity.
+                  </p>
+                </div>
+
+                <Link
+                  to="/brand/profile"
+                  className="mt-6 flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+                >
+                  Complete Company Profile
+                  <ArrowUpRight size={17} />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Statistics */}
+        {/* Workspace Cards */}
         <section>
           <div className="mb-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
-              At a Glance
-            </p>
-
-            <h2 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
               Workspace Overview
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
+              Manage Your Business
             </h2>
-
             <p className="mt-1 text-sm text-slate-500">
-              A quick look at your brand activity.
+              Access the main areas of your brand workspace.
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {stats.map((item) => (
-              <article
-                key={item.title}
-                className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-500">
-                      {item.title}
-                    </p>
+            <StatCard
+              title="GIG Management"
+              description="Create, publish and manage your student opportunities."
+              icon={BriefcaseBusiness}
+              to="/brand/gigs"
+              theme="blue"
+            />
 
-                    <p className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900">
-                      {item.value}
-                    </p>
-                  </div>
+            <StatCard
+              title="Applications"
+              description="Review student applications and manage candidates."
+              icon={ClipboardList}
+              to="/brand/applications"
+              theme="violet"
+            />
 
-                  <div className={`rounded-2xl p-3.5 transition duration-300 group-hover:scale-110 ${item.bg} ${item.color}`}>
-                    <Icon name={item.icon} className="h-6 w-6" />
-                  </div>
-                </div>
+            <StatCard
+              title="Membership"
+              description="Manage your subscription and explore packages."
+              icon={CreditCard}
+              to="/brand/subscription"
+              theme="amber"
+            />
 
-                <p className="mt-3 border-t border-slate-100 pt-3 text-xs font-medium text-slate-400">
-                  {item.note}
-                </p>
-              </article>
-            ))}
+            <StatCard
+              title="Company Profile"
+              description="Update your brand identity and business information."
+              icon={Building2}
+              to="/brand/profile"
+              theme="emerald"
+            />
           </div>
         </section>
 
@@ -477,7 +509,7 @@ export default function BrandDashboard() {
         <section>
           <div className="mb-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
-              Workspace Tools
+              Quick Navigation
             </p>
 
             <h2 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
@@ -485,206 +517,279 @@ export default function BrandDashboard() {
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Everything you need to manage your brand in one place.
+              Jump directly to the tools you use most.
             </p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2">
             {quickLinks.map((item) => (
-              <Link
-                key={item.title}
-                to={item.link}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
-              >
-                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-blue-50 opacity-0 transition duration-300 group-hover:opacity-100" />
-
-                <div className={`relative flex h-13 w-13 items-center justify-center rounded-2xl p-3 ${item.color}`}>
-                  <Icon name={item.icon} className="h-7 w-7" />
-                </div>
-
-                <h3 className="relative mt-5 text-lg font-extrabold text-slate-900 transition group-hover:text-blue-700">
-                  {item.title}
-                </h3>
-
-                <p className="relative mt-2 min-h-[60px] text-sm leading-6 text-slate-500">
-                  {item.description}
-                </p>
-
-                <div className="relative mt-5 flex items-center gap-2 text-sm font-bold text-blue-700">
-                  Open Section
-                  <Icon
-                    name="arrow"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                  />
-                </div>
-              </Link>
+              <QuickLink key={item.title} {...item} />
             ))}
           </div>
         </section>
 
-        {/* Company Profile and Getting Started */}
-        <section className="grid gap-6 lg:grid-cols-2">
+        {/* Company Profile + Subscription */}
+        <section className="grid gap-5 xl:grid-cols-2">
 
-          {/* Company Profile */}
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
-            <div className="flex items-center justify-between gap-3">
+          {/* Company Information */}
+          <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5 sm:px-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">
-                  Company Details
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                  Business Information
                 </p>
-
-                <h2 className="mt-1 text-xl font-extrabold text-slate-900">
-                  Your Brand Profile
+                <h2 className="mt-1 text-lg font-extrabold text-slate-900">
+                  Company Profile
                 </h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Keep your company information up to date.
-                </p>
               </div>
 
-              <div className="rounded-2xl bg-blue-50 p-3.5 text-blue-700">
-                <Icon name="building" className="h-6 w-6" />
+              <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+                <Building2 size={22} />
               </div>
             </div>
 
-            <div className="mt-7">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-600">
-                  Profile Completion
-                </span>
+            <div className="p-5 sm:p-6">
+              <div className="flex items-center gap-4">
+                {showLogo ? (
+                  <img
+                    src={logo}
+                    alt={`${companyName} logo`}
+                    onError={() => setLogoError(true)}
+                    className="h-16 w-16 rounded-xl border border-slate-200 bg-white object-contain p-1"
+                  />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                    <ImageIcon size={27} />
+                  </div>
+                )}
 
-                <span className="text-xl font-extrabold text-blue-700">
-                  {completion}%
-                </span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-extrabold text-slate-900">
+                    {companyName}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {profile.industry || "Industry not provided"}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                    <MapPin size={13} />
+                    {location}
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500 transition-all duration-700"
-                  style={{ width: `${completion}%` }}
-                />
-              </div>
-
-              <p className="mt-2 text-xs text-slate-400">
-                Complete your company details to build brand credibility.
-              </p>
-            </div>
-
-            <div className="mt-7 grid gap-5 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <Icon name="building" className="h-4 w-4" />
-                  Industry
+              <div className="mt-6">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-slate-600">
+                    Profile Completion
+                  </span>
+                  <span className="text-lg font-extrabold text-blue-700">
+                    {completion}%
+                  </span>
                 </div>
 
-                <p className="mt-2 font-bold text-slate-800">
-                  {profile.industry || "Not provided"}
-                </p>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-500 transition-all duration-700"
+                    style={{ width: `${completion}%` }}
+                  />
+                </div>
               </div>
 
-              <div className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <Icon name="globe" className="h-4 w-4" />
-                  Location
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
+                    <Globe size={15} />
+                    Website
+                  </div>
+                  <p className="mt-2 truncate text-sm font-bold text-slate-800">
+                    {profile.website || "Not provided"}
+                  </p>
                 </div>
 
-                <p className="mt-2 font-bold text-slate-800">
-                  {[profile.city, profile.country].filter(Boolean).join(", ") || "Not provided"}
-                </p>
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
+                    <Users size={15} />
+                    Company Size
+                  </div>
+                  <p className="mt-2 truncate text-sm font-bold text-slate-800">
+                    {profile.company_size || "Not provided"}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <Link
-              to="/brand/profile"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
-            >
-              Update Company Profile
-              <Icon name="arrow" className="h-4 w-4" />
-            </Link>
+              <Link
+                to="/brand/profile"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
+              >
+                <Edit3 size={16} />
+                Edit Company Information
+              </Link>
+            </div>
           </article>
 
-          {/* Getting Started */}
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-indigo-50 p-3.5 text-indigo-700">
-                <Icon name="chart" className="h-6 w-6" />
-              </div>
-
+          {/* Subscription */}
+          <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5 sm:px-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-indigo-700">
-                  Your Journey
+                <p className="text-xs font-bold uppercase tracking-wider text-violet-700">
+                  Membership & Billing
                 </p>
-
-                <h2 className="mt-1 text-xl font-extrabold text-slate-900">
-                  Getting Started
+                <h2 className="mt-1 text-lg font-extrabold text-slate-900">
+                  Subscription Center
                 </h2>
+              </div>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Grow your brand in a few simple steps.
-                </p>
+              <div className="rounded-xl bg-violet-50 p-3 text-violet-700">
+                <Wallet size={22} />
               </div>
             </div>
 
-            <div className="mt-7 space-y-6">
-              {[
-                {
-                  number: "01",
-                  title: "Build Your Brand Identity",
-                  description: "Keep your company profile, logo and business details updated.",
-                },
-                {
-                  number: "02",
-                  title: "Explore Available Packages",
-                  description: "Choose a suitable package for your campaign needs.",
-                },
-                {
-                  number: "03",
-                  title: "Publish Your First GIG",
-                  description: "Create opportunities and connect with talented students.",
-                },
-              ].map((item, index) => (
-                <div key={item.number} className="flex gap-4">
-                  <div className="relative flex flex-col items-center">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-sm font-extrabold text-blue-700">
-                      {item.number}
-                    </div>
-
-                    {index !== 2 && (
-                      <div className="absolute top-12 h-8 w-px bg-blue-100" />
-                    )}
-                  </div>
-
-                  <div className="pb-1">
-                    <h3 className="font-bold text-slate-800">
-                      {item.title}
-                    </h3>
-
-                    <p className="mt-1 text-sm leading-6 text-slate-500">
-                      {item.description}
-                    </p>
-                  </div>
+            <div className="p-5 sm:p-6">
+              <div className="rounded-2xl bg-gradient-to-br from-[#182B55] via-[#304E91] to-[#6652B9] p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-100">
+                    Brand Membership
+                  </span>
+                  <ShieldCheck size={22} className="text-blue-200" />
                 </div>
-              ))}
-            </div>
 
-            <Link
-              to="/brand/gigs/create"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#153E75] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800"
-            >
-              Start Creating Opportunities
-              <Icon name="arrow" className="h-4 w-4" />
-            </Link>
+                <h3 className="mt-5 text-2xl font-extrabold">
+                  Manage Your Plan
+                </h3>
+
+                <p className="mt-2 max-w-sm text-sm leading-6 text-blue-100">
+                  Explore membership packages, subscription benefits and
+                  available business tools.
+                </p>
+
+                <Link
+                  to="/brand/subscription"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-900 transition hover:bg-blue-50"
+                >
+                  View Subscription
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Link
+                  to="/brand/subscription"
+                  className="rounded-xl bg-violet-50 p-4 transition hover:bg-violet-100"
+                >
+                  <Package size={21} className="text-violet-700" />
+                  <p className="mt-3 text-sm font-bold text-violet-900">
+                    Available Packages
+                  </p>
+                  <p className="mt-1 text-xs text-violet-700">
+                    Explore plans
+                  </p>
+                </Link>
+
+                <Link
+                  to="/brand/subscription"
+                  className="rounded-xl bg-emerald-50 p-4 transition hover:bg-emerald-100"
+                >
+                  <CheckCircle2 size={21} className="text-emerald-700" />
+                  <p className="mt-3 text-sm font-bold text-emerald-900">
+                    Membership
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-700">
+                    Manage your plan
+                  </p>
+                </Link>
+              </div>
+            </div>
           </article>
         </section>
 
-        {/* Footer Note */}
-        <div className="border-t border-slate-200 py-5 text-center">
-          <p className="text-xs font-medium text-slate-400">
-            Your Brand Workspace · Student–Brand Opportunity Marketplace
-          </p>
-        </div>
+        {/* Getting Started */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-amber-50 p-3 text-amber-700">
+              <Sparkles size={23} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Grow Your Brand with ReachKet
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Follow these steps to get the most out of your workspace.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-7 grid gap-5 md:grid-cols-3">
+            <Link to="/brand/profile" className="group">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 font-extrabold text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
+                01
+              </div>
+              <h3 className="mt-4 font-bold text-slate-900 group-hover:text-blue-700">
+                Build Your Brand Identity
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Complete your company profile, logo and business information.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">
+                Update Profile <ArrowRight size={14} />
+              </span>
+            </Link>
+
+            <Link to="/brand/subscription" className="group">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 font-extrabold text-violet-700 transition group-hover:bg-violet-600 group-hover:text-white">
+                02
+              </div>
+              <h3 className="mt-4 font-bold text-slate-900 group-hover:text-violet-700">
+                Explore Membership Packages
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Find the membership plan that fits your campaign requirements.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-violet-700">
+                Explore Packages <ArrowRight size={14} />
+              </span>
+            </Link>
+
+            <Link to="/brand/gigs/create" className="group">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 font-extrabold text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white">
+                03
+              </div>
+              <h3 className="mt-4 font-bold text-slate-900 group-hover:text-emerald-700">
+                Publish Your First GIG
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Create opportunities and connect with talented students.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                Create GIG <ArrowRight size={14} />
+              </span>
+            </Link>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 py-5 text-center sm:flex-row sm:text-left">
+          <div>
+            <p className="text-sm font-bold text-slate-700">
+              ReachKet Brand Workspace
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Student–Brand Opportunity Marketplace
+            </p>
+          </div>
+
+          <Link
+            to="/brand/profile"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900"
+          >
+            Company Settings
+            <ArrowUpRight size={16} />
+          </Link>
+        </footer>
 
       </div>
     </main>
   );
 }
+
+export default BrandDashboard;

@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Users,
   GraduationCap,
@@ -16,71 +17,131 @@ import {
   XCircle,
   TrendingUp,
   ShieldCheck,
+  ArrowUpRight,
+  ArrowRight,
+  BarChart3,
+  LayoutDashboard,
+  Activity,
+  CircleDollarSign,
 } from "lucide-react";
 import api from "../../api/axios";
 
 const formatNumber = (value) =>
   new Intl.NumberFormat("en-BD").format(Number(value || 0));
 
-const formatCurrency = (value) =>
-  `৳${formatNumber(value)}`;
+const formatCurrency = (value) => `৳${formatNumber(value)}`;
 
-function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
-  const colors = {
-    blue: "bg-blue-50 text-blue-600",
-    purple: "bg-purple-50 text-purple-600",
-    green: "bg-emerald-50 text-emerald-600",
-    orange: "bg-orange-50 text-orange-600",
-    pink: "bg-pink-50 text-pink-600",
-    cyan: "bg-cyan-50 text-cyan-600",
+function SummaryCard({ title, value, subtitle, icon: Icon, theme, to }) {
+  const themes = {
+    blue: "from-blue-600 to-indigo-600",
+    purple: "from-violet-600 to-purple-600",
+    orange: "from-orange-500 to-amber-500",
+    green: "from-emerald-500 to-teal-600",
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <Link
+      to={to}
+      className="group relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+    >
+      <div
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
+          themes[theme]
+        }`}
+      />
+
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500">{title}</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">
+          <h3 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
             {value}
           </h3>
-          {subtitle && (
-            <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-          )}
+          <p className="mt-2 text-xs text-slate-500">{subtitle}</p>
         </div>
 
-        <div className={`rounded-xl p-3 ${colors[color] || colors.blue}`}>
-          <Icon size={22} />
+        <div
+          className={`rounded-xl bg-gradient-to-br p-3 text-white shadow-lg ${
+            themes[theme]
+          }`}
+        >
+          <Icon size={23} />
         </div>
       </div>
-    </div>
+
+      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
+        <span className="text-xs font-semibold text-slate-500 group-hover:text-blue-600">
+          View details
+        </span>
+        <ArrowUpRight
+          size={17}
+          className="text-slate-400 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-blue-600"
+        />
+      </div>
+    </Link>
   );
 }
 
-function StatRow({ label, value, color = "bg-blue-500" }) {
+function SectionCard({ title, subtitle, icon: Icon, to, children }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
-      <div className="flex items-center gap-2">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
+            <Icon size={20} />
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-900">{title}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+          </div>
+        </div>
+
+        <Link
+          to={to}
+          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+        >
+          View all <ArrowRight size={15} />
+        </Link>
+      </div>
+
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+function StatRow({ label, value, color = "bg-blue-500", to }) {
+  const content = (
+    <div className="flex items-center justify-between gap-4 rounded-lg px-2 py-3 transition hover:bg-slate-50">
+      <div className="flex items-center gap-3">
         <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
         <span className="text-sm text-slate-600">{label}</span>
       </div>
-      <span className="text-sm font-semibold text-slate-900">
-        {formatNumber(value)}
-      </span>
+
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-bold text-slate-900">
+          {formatNumber(value)}
+        </span>
+        <ArrowUpRight size={14} className="text-slate-400" />
+      </div>
     </div>
   );
+
+  return to ? <Link to={to}>{content}</Link> : content;
 }
 
-function SectionCard({ title, subtitle, children }) {
+function MetricTile({ label, value, to, bg, color }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4">
-        <h2 className="font-semibold text-slate-900">{title}</h2>
-        {subtitle && (
-          <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-        )}
+    <Link
+      to={to}
+      className={`rounded-xl p-4 transition hover:-translate-y-0.5 hover:shadow-md ${bg}`}
+    >
+      <p className={`text-xs font-semibold ${color}`}>{label}</p>
+      <p className={`mt-2 text-2xl font-bold ${color}`}>
+        {formatNumber(value)}
+      </p>
+      <div className="mt-2 flex justify-end">
+        <ArrowUpRight size={16} className={color} />
       </div>
-      {children}
-    </section>
+    </Link>
   );
 }
 
@@ -119,11 +180,11 @@ function AdminDashboard() {
 
   if (loading && !dashboard) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-[450px] items-center justify-center">
         <div className="text-center">
-          <RefreshCw className="mx-auto animate-spin text-blue-600" size={30} />
-          <p className="mt-3 text-sm text-slate-500">
-            Loading admin dashboard...
+          <RefreshCw className="mx-auto animate-spin text-blue-600" size={34} />
+          <p className="mt-4 text-sm font-medium text-slate-500">
+            Loading your dashboard...
           </p>
         </div>
       </div>
@@ -132,15 +193,15 @@ function AdminDashboard() {
 
   if (error && !dashboard) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6">
-        <div className="flex items-center gap-2 text-red-700">
-          <AlertCircle size={20} />
-          <h2 className="font-semibold">Dashboard could not be loaded</h2>
-        </div>
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
+        <AlertCircle className="text-red-600" size={28} />
+        <h2 className="mt-3 font-bold text-red-800">
+          Dashboard could not be loaded
+        </h2>
         <p className="mt-2 text-sm text-red-600">{error}</p>
         <button
           onClick={fetchDashboard}
-          className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
         >
           Try Again
         </button>
@@ -160,129 +221,172 @@ function AdminDashboard() {
     payouts,
   } = dashboard;
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm font-medium text-blue-600">
-            ADMINISTRATION
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Admin Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Monitor users, campaigns, payments and platform activities.
-          </p>
-        </div>
+  const gigMetrics = [
+    ["Published", gigs.published, "bg-emerald-50", "text-emerald-700"],
+    ["Draft", gigs.draft, "bg-slate-100", "text-slate-700"],
+    ["Submitted", gigs.submitted, "bg-blue-50", "text-blue-700"],
+    ["Under Review", gigs.under_review, "bg-amber-50", "text-amber-700"],
+    ["Approved", gigs.approved, "bg-green-50", "text-green-700"],
+    ["Rejected", gigs.rejected, "bg-red-50", "text-red-700"],
+    ["Changes Required", gigs.changes_required, "bg-orange-50", "text-orange-700"],
+    ["Paused", gigs.paused, "bg-purple-50", "text-purple-700"],
+    ["In Progress", gigs.in_progress, "bg-cyan-50", "text-cyan-700"],
+    ["Completed", gigs.completed, "bg-teal-50", "text-teal-700"],
+    ["Closed", gigs.closed, "bg-slate-100", "text-slate-700"],
+    ["Pending Review", gigs.pending_review, "bg-yellow-50", "text-yellow-700"],
+  ];
 
-        <button
-          onClick={fetchDashboard}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+  return (
+    <div className="space-y-7 pb-8">
+
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-blue-400/10 blur-2xl" />
+        <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-purple-400/10 blur-2xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-blue-300">
+              <LayoutDashboard size={17} />
+              REACHKET ADMINISTRATION
+            </div>
+
+            <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
+              Admin Dashboard
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
+              Monitor users, student verification, GIG activities and platform
+              finances from one central workspace.
+            </p>
+          </div>
+
+          <button
+            onClick={fetchDashboard}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 disabled:opacity-50 sm:self-center"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            Refresh Data
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertCircle size={18} />
           {error}
         </div>
       )}
 
-      {/* Main Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Total Users"
-          value={formatNumber(users.total)}
-          subtitle={`${users.students} Students · ${users.brands} Brands`}
-          icon={Users}
-          color="blue"
-        />
-        <SummaryCard
-          title="Total GIGs"
-          value={formatNumber(gigs.total)}
-          subtitle={`${gigs.published} Published`}
-          icon={BriefcaseBusiness}
-          color="purple"
-        />
-        <SummaryCard
-          title="Applications"
-          value={formatNumber(applications.total)}
-          subtitle="Total submitted applications"
-          icon={ClipboardList}
-          color="orange"
-        />
-        <SummaryCard
-          title="Net Revenue"
-          value={formatCurrency(payments.net_revenue)}
-          subtitle="After completed refunds"
-          icon={TrendingUp}
-          color="green"
-        />
+      {/* Summary Cards */}
+      <div>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Platform Overview</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Main platform performance indicators
+            </p>
+          </div>
+          <Activity size={20} className="text-blue-600" />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <SummaryCard
+            title="Total Users"
+            value={formatNumber(users.total)}
+            subtitle={`${users.students} Students · ${users.brands} Brands`}
+            icon={Users}
+            theme="blue"
+            to="/admin/users"
+          />
+
+          <SummaryCard
+            title="Total GIGs"
+            value={formatNumber(gigs.total)}
+            subtitle={`${gigs.published} Published GIGs`}
+            icon={BriefcaseBusiness}
+            theme="purple"
+            to="/admin/gigs"
+          />
+
+          <SummaryCard
+            title="Applications"
+            value={formatNumber(applications.total)}
+            subtitle="Total submitted applications"
+            icon={ClipboardList}
+            theme="orange"
+            to="/admin/applications"
+          />
+
+          <SummaryCard
+            title="Net Revenue"
+            value={formatCurrency(payments.net_revenue)}
+            subtitle="After completed refunds"
+            icon={TrendingUp}
+            theme="green"
+            to="/admin/payments"
+          />
+        </div>
       </div>
 
       {/* Users & Verification */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <SectionCard
           title="User Management"
-          subtitle="Registered platform accounts and profiles"
+          subtitle="Platform accounts and registered profiles"
+          icon={Users}
+          to="/admin/users"
         >
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg bg-slate-50 p-4">
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <GraduationCap size={17} />
-                Students
-              </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {formatNumber(users.students)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {formatNumber(users.student_profiles)} profiles
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-slate-50 p-4">
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <Building2 size={17} />
-                Brands
-              </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {formatNumber(users.brands)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {formatNumber(users.brand_profiles)} profiles
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-sm text-slate-500">Administrators</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {formatNumber(users.admins)}
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-sm text-slate-500">Total Accounts</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {formatNumber(users.total)}
-              </p>
-            </div>
+            <MetricTile
+              label="Students"
+              value={users.students}
+              to="/admin/students"
+              bg="bg-blue-50"
+              color="text-blue-700"
+            />
+            <MetricTile
+              label="Brands"
+              value={users.brands}
+              to="/admin/brands"
+              bg="bg-purple-50"
+              color="text-purple-700"
+            />
+            <MetricTile
+              label="Administrators"
+              value={users.admins}
+              to="/admin/users"
+              bg="bg-emerald-50"
+              color="text-emerald-700"
+            />
+            <MetricTile
+              label="Total Profiles"
+              value={Number(users.student_profiles || 0) + Number(users.brand_profiles || 0)}
+              to="/admin/users"
+              bg="bg-orange-50"
+              color="text-orange-700"
+            />
           </div>
         </SectionCard>
 
         <SectionCard
           title="University Verification"
-          subtitle="Student verification application status"
+          subtitle="Student university verification status"
+          icon={ShieldCheck}
+          to="/admin/student-verifications"
         >
-          <div className="mb-4 flex items-center justify-between rounded-lg bg-blue-50 p-4">
-            <div className="flex items-center gap-2 text-blue-700">
-              <ShieldCheck size={20} />
-              <span className="text-sm font-medium">
-                Total Verifications
-              </span>
+          <div className="mb-3 flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-4">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-blue-100 p-2.5 text-blue-700">
+                <GraduationCap size={22} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-700">
+                  Total Verifications
+                </p>
+                <p className="text-xs text-slate-500">All submitted requests</p>
+              </div>
             </div>
             <span className="text-2xl font-bold text-blue-700">
               {formatNumber(verifications.total)}
@@ -293,66 +397,85 @@ function AdminDashboard() {
             label="Approved"
             value={verifications.approved}
             color="bg-emerald-500"
+            to="/admin/student-verifications"
           />
           <StatRow
             label="Pending"
             value={verifications.pending}
             color="bg-amber-500"
+            to="/admin/student-verifications"
           />
           <StatRow
             label="Under Review"
             value={verifications.under_review}
             color="bg-blue-500"
+            to="/admin/student-verifications"
           />
           <StatRow
             label="Rejected"
             value={verifications.rejected}
             color="bg-red-500"
+            to="/admin/student-verifications"
           />
           <StatRow
             label="Resubmission Required"
             value={verifications.resubmit_required}
             color="bg-orange-500"
+            to="/admin/student-verifications"
           />
-
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-sm font-semibold text-slate-700">
-              Awaiting Review
-            </span>
-            <span className="font-bold text-amber-600">
-              {formatNumber(verifications.awaiting_review)}
-            </span>
-          </div>
         </SectionCard>
       </div>
 
-      {/* GIG Overview */}
+      {/* GIG Management */}
       <SectionCard
         title="GIG Management"
         subtitle="Campaign distribution by current status"
+        icon={BriefcaseBusiness}
+        to="/admin/gigs"
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {[
-            ["Published", gigs.published, "text-emerald-600", "bg-emerald-50"],
-            ["Draft", gigs.draft, "text-slate-600", "bg-slate-100"],
-            ["Submitted", gigs.submitted, "text-blue-600", "bg-blue-50"],
-            ["Under Review", gigs.under_review, "text-amber-600", "bg-amber-50"],
-            ["Approved", gigs.approved, "text-green-600", "bg-green-50"],
-            ["Rejected", gigs.rejected, "text-red-600", "bg-red-50"],
-            ["Changes Required", gigs.changes_required, "text-orange-600", "bg-orange-50"],
-            ["Paused", gigs.paused, "text-purple-600", "bg-purple-50"],
-            ["In Progress", gigs.in_progress, "text-cyan-600", "bg-cyan-50"],
-            ["Completed", gigs.completed, "text-emerald-700", "bg-emerald-50"],
-            ["Closed", gigs.closed, "text-slate-600", "bg-slate-100"],
-            ["Pending Review", gigs.pending_review, "text-amber-700", "bg-amber-50"],
-          ].map(([label, value, textColor, bgColor]) => (
-            <div key={label} className={`rounded-lg p-4 ${bgColor}`}>
-              <p className={`text-xs font-medium ${textColor}`}>{label}</p>
-              <p className={`mt-2 text-2xl font-bold ${textColor}`}>
-                {formatNumber(value)}
-              </p>
-            </div>
+          {gigMetrics.map(([label, value, bg, color]) => (
+            <MetricTile
+              key={label}
+              label={label}
+              value={value}
+              to="/admin/gigs"
+              bg={bg}
+              color={color}
+            />
           ))}
+        </div>
+      </SectionCard>
+
+      {/* Applications */}
+      <SectionCard
+        title="Application Management"
+        subtitle="Student applications across platform GIGs"
+        icon={ClipboardList}
+        to="/admin/applications"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricTile
+            label="Total Applications"
+            value={applications.total}
+            to="/admin/applications"
+            bg="bg-blue-50"
+            color="text-blue-700"
+          />
+          <MetricTile
+            label="Application Workspace"
+            value="Open"
+            to="/admin/applications"
+            bg="bg-purple-50"
+            color="text-purple-700"
+          />
+          <MetricTile
+            label="Manage Applications"
+            value="View"
+            to="/admin/applications"
+            bg="bg-emerald-50"
+            color="text-emerald-700"
+          />
         </div>
       </SectionCard>
 
@@ -360,105 +483,58 @@ function AdminDashboard() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <SectionCard
           title="Payment Overview"
-          subtitle="Platform payment transactions and revenue"
+          subtitle="Platform transactions and revenue"
+          icon={CreditCard}
+          to="/admin/payments"
         >
-          <div className="mb-4 rounded-lg bg-emerald-50 p-4">
-            <div className="flex items-center gap-2 text-sm text-emerald-700">
-              <Wallet size={18} />
+          <div className="mb-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 p-5 text-white">
+            <div className="flex items-center gap-2 text-sm font-medium text-emerald-50">
+              <CircleDollarSign size={19} />
               Gross Revenue
             </div>
-            <p className="mt-2 text-2xl font-bold text-emerald-700">
+            <p className="mt-2 text-3xl font-bold">
               {formatCurrency(payments.gross_revenue)}
             </p>
-            <p className="mt-1 text-xs text-emerald-700">
+            <p className="mt-2 text-xs text-emerald-50">
               Net Revenue: {formatCurrency(payments.net_revenue)}
             </p>
           </div>
 
-          <StatRow
-            label="Total Transactions"
-            value={payments.total}
-            color="bg-slate-500"
-          />
-          <StatRow
-            label="Successful"
-            value={payments.successful}
-            color="bg-emerald-500"
-          />
-          <StatRow
-            label="Pending"
-            value={payments.pending}
-            color="bg-amber-500"
-          />
-          <StatRow
-            label="Failed"
-            value={payments.failed}
-            color="bg-red-500"
-          />
-          <StatRow
-            label="Cancelled"
-            value={payments.cancelled}
-            color="bg-slate-400"
-          />
-          <StatRow
-            label="Refunded Payments"
-            value={payments.refunded}
-            color="bg-purple-500"
-          />
+          <StatRow label="Total Transactions" value={payments.total} color="bg-slate-500" to="/admin/payments" />
+          <StatRow label="Successful" value={payments.successful} color="bg-emerald-500" to="/admin/payments" />
+          <StatRow label="Pending" value={payments.pending} color="bg-amber-500" to="/admin/payments" />
+          <StatRow label="Failed" value={payments.failed} color="bg-red-500" to="/admin/payments" />
+          <StatRow label="Cancelled" value={payments.cancelled} color="bg-slate-400" to="/admin/payments" />
+          <StatRow label="Refunded Payments" value={payments.refunded} color="bg-purple-500" to="/admin/refunds" />
         </SectionCard>
 
         <SectionCard
           title="Refund Management"
-          subtitle="Customer refund request status"
+          subtitle="Customer refund request overview"
+          icon={RotateCcw}
+          to="/admin/refunds"
         >
-          <div className="mb-4 flex items-center justify-between rounded-lg bg-purple-50 p-4">
-            <div className="flex items-center gap-2 text-purple-700">
-              <RotateCcw size={19} />
-              <span className="text-sm font-medium">Total Refunds</span>
-            </div>
-            <span className="text-2xl font-bold text-purple-700">
+          <div className="mb-4 rounded-xl bg-purple-50 p-4">
+            <p className="text-sm font-semibold text-purple-700">
+              Total Refund Requests
+            </p>
+            <p className="mt-2 text-3xl font-bold text-purple-800">
               {formatNumber(refunds.total)}
-            </span>
+            </p>
           </div>
 
-          <StatRow
-            label="Pending"
-            value={refunds.pending}
-            color="bg-amber-500"
-          />
-          <StatRow
-            label="Approved"
-            value={refunds.approved}
-            color="bg-blue-500"
-          />
-          <StatRow
-            label="Processing"
-            value={refunds.processing}
-            color="bg-purple-500"
-          />
-          <StatRow
-            label="Completed"
-            value={refunds.completed}
-            color="bg-emerald-500"
-          />
-          <StatRow
-            label="Rejected"
-            value={refunds.rejected}
-            color="bg-red-500"
-          />
-          <StatRow
-            label="Failed"
-            value={refunds.failed}
-            color="bg-slate-500"
-          />
+          <StatRow label="Pending" value={refunds.pending} color="bg-amber-500" to="/admin/refunds" />
+          <StatRow label="Approved" value={refunds.approved} color="bg-blue-500" to="/admin/refunds" />
+          <StatRow label="Processing" value={refunds.processing} color="bg-purple-500" to="/admin/refunds" />
+          <StatRow label="Completed" value={refunds.completed} color="bg-emerald-500" to="/admin/refunds" />
+          <StatRow label="Rejected" value={refunds.rejected} color="bg-red-500" to="/admin/refunds" />
+          <StatRow label="Failed" value={refunds.failed} color="bg-slate-500" to="/admin/refunds" />
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-sm font-semibold text-slate-700">
-              Completed Refund Amount
-            </span>
-            <span className="font-bold text-slate-900">
+          <div className="mt-3 border-t border-slate-100 pt-4">
+            <p className="text-xs text-slate-500">Completed Refund Amount</p>
+            <p className="mt-1 text-xl font-bold text-slate-900">
               {formatCurrency(payments.completed_refunds)}
-            </span>
+            </p>
           </div>
         </SectionCard>
       </div>
@@ -466,39 +542,43 @@ function AdminDashboard() {
       {/* Payouts */}
       <SectionCard
         title="Student Payouts"
-        subtitle="Contract payment and withdrawal processing overview"
+        subtitle="Contract earnings and withdrawal processing"
+        icon={Wallet}
+        to="/admin/payouts"
       >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ["Total Payouts", payouts.total, "bg-slate-100", "text-slate-700"],
-            ["Pending", payouts.pending, "bg-amber-50", "text-amber-700"],
-            ["Processing", payouts.processing, "bg-blue-50", "text-blue-700"],
-            ["Completed", payouts.completed, "bg-emerald-50", "text-emerald-700"],
-            ["Approved", payouts.approved, "bg-purple-50", "text-purple-700"],
-            ["Failed", payouts.failed, "bg-red-50", "text-red-700"],
-            ["Rejected", payouts.rejected, "bg-slate-100", "text-slate-700"],
-          ].map(([label, value, bgColor, textColor]) => (
-            <div key={label} className={`rounded-lg p-4 ${bgColor}`}>
-              <p className={`text-xs font-medium ${textColor}`}>{label}</p>
-              <p className={`mt-2 text-2xl font-bold ${textColor}`}>
-                {formatNumber(value)}
-              </p>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <MetricTile label="Total Payouts" value={payouts.total} to="/admin/payouts" bg="bg-slate-100" color="text-slate-700" />
+          <MetricTile label="Pending" value={payouts.pending} to="/admin/payouts" bg="bg-amber-50" color="text-amber-700" />
+          <MetricTile label="Processing" value={payouts.processing} to="/admin/payouts" bg="bg-blue-50" color="text-blue-700" />
+          <MetricTile label="Completed" value={payouts.completed} to="/admin/payouts" bg="bg-emerald-50" color="text-emerald-700" />
+          <MetricTile label="Approved" value={payouts.approved} to="/admin/payouts" bg="bg-purple-50" color="text-purple-700" />
+          <MetricTile label="Failed" value={payouts.failed} to="/admin/payouts" bg="bg-red-50" color="text-red-700" />
+          <MetricTile label="Rejected" value={payouts.rejected} to="/admin/payouts" bg="bg-slate-100" color="text-slate-700" />
         </div>
       </SectionCard>
 
-      {/* Footer note */}
-      <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <CheckCircle2 className="mt-0.5 text-emerald-600" size={18} />
-        <div>
-          <p className="text-sm font-medium text-slate-800">
-            Dashboard data loaded from the platform API
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Use Refresh to retrieve the latest platform statistics.
-          </p>
+      {/* Footer */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
+            <CheckCircle2 size={21} />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-800">
+              Platform dashboard is connected
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Statistics are retrieved from the ReachKet backend API.
+            </p>
+          </div>
         </div>
+
+        <Link
+          to="/admin/notifications"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-800"
+        >
+          Notification Center <ArrowRight size={16} />
+        </Link>
       </div>
     </div>
   );
